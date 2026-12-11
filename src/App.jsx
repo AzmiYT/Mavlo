@@ -42,7 +42,7 @@ const makeBlock = (type) => {
 };
 
 function Block({ block, selected, onSelect, onEdit, preview, onDragStart, onDrop }) {
-  const common = { draggable: !preview, onDragStart: (event) => onDragStart(event, block.id), onDragOver: (event) => event.preventDefault(), onDrop: (event) => { event.preventDefault(); event.stopPropagation(); onDrop(block.id); }, className: `site-block block-${block.type} ${selected && !preview ? 'is-selected' : ''}`, onClick: (event) => { event.stopPropagation(); onSelect(); } };
+  const common = { draggable: !preview, onDragStart: (event) => onDragStart(event, block.id), onDragOver: (event) => event.preventDefault(), onDrop: (event) => { event.preventDefault(); event.stopPropagation(); onDrop(block.id); }, className: `site-block block-${block.type} ${selected && !preview ? 'is-selected' : ''}`, style: { color: block.color || undefined, backgroundColor: block.backgroundColor || undefined, textAlign: block.textAlign || undefined }, onClick: (event) => { event.stopPropagation(); onSelect(); } };
   const action = (key, value) => onEdit(block.id, key, value);
   return (
     <section {...common}>
@@ -305,7 +305,13 @@ export default function App() {
               {current.text !== undefined && <label className="field-label">{current.type === 'navbar' ? 'Navigation links' : 'Text'}<textarea rows={current.type === 'list' ? 4 : 3} value={current.text} onChange={e => editBlock(current.id, 'text', e.target.value)}/></label>}
               {current.button !== undefined && <label className="field-label">Button label<input value={current.button} onChange={e => editBlock(current.id, 'button', e.target.value)}/></label>}
             </div>
-            <div className="property-note"><Sparkles size={15}/><span>More styling options are on the way. Mavlo keeps editing simple.</span></div>
+            <div className="property-section"><h3>Appearance</h3>
+              <label className="field-label color-field">Text color<input type="color" value={current.color || '#252837'} onChange={e => editBlock(current.id, 'color', e.target.value)}/></label>
+              <label className="field-label color-field">Background color<input type="color" value={current.backgroundColor || '#ffffff'} onChange={e => editBlock(current.id, 'backgroundColor', e.target.value)}/></label>
+              <label className="field-label">Text alignment<select value={current.textAlign || 'left'} onChange={e => editBlock(current.id, 'textAlign', e.target.value)}><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label>
+              <button className="reset-style-button" onClick={() => { editBlock(current.id, 'color', ''); editBlock(current.id, 'backgroundColor', ''); editBlock(current.id, 'textAlign', ''); }}>Reset appearance</button>
+            </div>
+            <div className="property-note"><Sparkles size={15}/><span>Changes apply to this element only.</span></div>
           </div> : <div className="page-settings"><div className="settings-preview"><div className="settings-preview-icon"><Globe2 size={21}/></div><strong>{pageName} page</strong><span>Your website page</span></div><label className="field-label">Page name<input value={pageName} onChange={e => {setPageName(e.target.value);setSaved(false)}}/></label><div className="setting-row"><span><Monitor size={16}/> Page width</span><strong>Standard <ChevronDown size={13}/></strong></div><div className="property-note"><MousePointer2 size={15}/><span>Select an element on the page to edit its content and move it around.</span></div></div>}
         </aside>}
       </div>
