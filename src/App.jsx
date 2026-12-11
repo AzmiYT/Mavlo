@@ -33,6 +33,711 @@ const library = [
   ]},
 ];
 
+const extraElements = [
+  {
+    "type": "kit-blank-frame",
+    "name": "Blank frame",
+    "group": "Structure",
+    "kind": "layout",
+    "hint": "Add and customise a blank frame."
+  },
+  {
+    "type": "kit-section",
+    "name": "Section",
+    "group": "Structure",
+    "kind": "layout",
+    "hint": "Add and customise a section."
+  },
+  {
+    "type": "kit-full-width-section",
+    "name": "Full-width section",
+    "group": "Structure",
+    "kind": "layout",
+    "hint": "Add and customise a full-width section."
+  },
+  {
+    "type": "kit-narrow-section",
+    "name": "Narrow section",
+    "group": "Structure",
+    "kind": "layout",
+    "hint": "Add and customise a narrow section."
+  },
+  {
+    "type": "kit-header-frame",
+    "name": "Header frame",
+    "group": "Structure",
+    "kind": "layout",
+    "hint": "Add and customise a header frame."
+  },
+  {
+    "type": "kit-footer-frame",
+    "name": "Footer frame",
+    "group": "Structure",
+    "kind": "layout",
+    "hint": "Add and customise a footer frame."
+  },
+  {
+    "type": "kit-content-wrapper",
+    "name": "Content wrapper",
+    "group": "Structure",
+    "kind": "layout",
+    "hint": "Add and customise a content wrapper."
+  },
+  {
+    "type": "kit-flex-row",
+    "name": "Flex row",
+    "group": "Structure",
+    "kind": "layout",
+    "hint": "Add and customise a flex row."
+  },
+  {
+    "type": "kit-flex-column",
+    "name": "Flex column",
+    "group": "Structure",
+    "kind": "layout",
+    "hint": "Add and customise a flex column."
+  },
+  {
+    "type": "kit-grid-layout",
+    "name": "Grid layout",
+    "group": "Structure",
+    "kind": "layout",
+    "hint": "Add and customise a grid layout."
+  },
+  {
+    "type": "kit-two-column-layout",
+    "name": "Two-column layout",
+    "group": "Structure",
+    "kind": "layout",
+    "hint": "Add and customise a two-column layout."
+  },
+  {
+    "type": "kit-three-column-layout",
+    "name": "Three-column layout",
+    "group": "Structure",
+    "kind": "layout",
+    "hint": "Add and customise a three-column layout."
+  },
+  {
+    "type": "kit-four-column-layout",
+    "name": "Four-column layout",
+    "group": "Structure",
+    "kind": "layout",
+    "hint": "Add and customise a four-column layout."
+  },
+  {
+    "type": "kit-sidebar-layout",
+    "name": "Sidebar layout",
+    "group": "Structure",
+    "kind": "layout",
+    "hint": "Add and customise a sidebar layout."
+  },
+  {
+    "type": "kit-sticky-container",
+    "name": "Sticky container",
+    "group": "Structure",
+    "kind": "layout",
+    "hint": "Add and customise a sticky container."
+  },
+  {
+    "type": "kit-scroll-container",
+    "name": "Scroll container",
+    "group": "Structure",
+    "kind": "layout",
+    "hint": "Add and customise a scroll container."
+  },
+  {
+    "type": "kit-divider-line",
+    "name": "Divider line",
+    "group": "Structure",
+    "kind": "layout",
+    "hint": "Add and customise a divider line."
+  },
+  {
+    "type": "kit-vertical-spacer",
+    "name": "Vertical spacer",
+    "group": "Structure",
+    "kind": "layout",
+    "hint": "Add and customise a vertical spacer."
+  },
+  {
+    "type": "kit-horizontal-spacer",
+    "name": "Horizontal spacer",
+    "group": "Structure",
+    "kind": "layout",
+    "hint": "Add and customise a horizontal spacer."
+  },
+  {
+    "type": "kit-overlay-layer",
+    "name": "Overlay layer",
+    "group": "Structure",
+    "kind": "layout",
+    "hint": "Add and customise a overlay layer."
+  },
+  {
+    "type": "kit-page-title",
+    "name": "Page title",
+    "group": "Typography",
+    "kind": "text",
+    "hint": "Add and customise a page title."
+  },
+  {
+    "type": "kit-section-title",
+    "name": "Section title",
+    "group": "Typography",
+    "kind": "text",
+    "hint": "Add and customise a section title."
+  },
+  {
+    "type": "kit-subheading",
+    "name": "Subheading",
+    "group": "Typography",
+    "kind": "text",
+    "hint": "Add and customise a subheading."
+  },
+  {
+    "type": "kit-eyebrow-label",
+    "name": "Eyebrow label",
+    "group": "Typography",
+    "kind": "text",
+    "hint": "Add and customise a eyebrow label."
+  },
+  {
+    "type": "kit-paragraph",
+    "name": "Paragraph",
+    "group": "Typography",
+    "kind": "text",
+    "hint": "Add and customise a paragraph."
+  },
+  {
+    "type": "kit-lead-paragraph",
+    "name": "Lead paragraph",
+    "group": "Typography",
+    "kind": "text",
+    "hint": "Add and customise a lead paragraph."
+  },
+  {
+    "type": "kit-caption",
+    "name": "Caption",
+    "group": "Typography",
+    "kind": "text",
+    "hint": "Add and customise a caption."
+  },
+  {
+    "type": "kit-small-note",
+    "name": "Small note",
+    "group": "Typography",
+    "kind": "text",
+    "hint": "Add and customise a small note."
+  },
+  {
+    "type": "kit-quote",
+    "name": "Quote",
+    "group": "Typography",
+    "kind": "text",
+    "hint": "Add and customise a quote."
+  },
+  {
+    "type": "kit-blockquote",
+    "name": "Blockquote",
+    "group": "Typography",
+    "kind": "text",
+    "hint": "Add and customise a blockquote."
+  },
+  {
+    "type": "kit-pull-quote",
+    "name": "Pull quote",
+    "group": "Typography",
+    "kind": "text",
+    "hint": "Add and customise a pull quote."
+  },
+  {
+    "type": "kit-code-block",
+    "name": "Code block",
+    "group": "Typography",
+    "kind": "text",
+    "hint": "Add and customise a code block."
+  },
+  {
+    "type": "kit-inline-code",
+    "name": "Inline code",
+    "group": "Typography",
+    "kind": "text",
+    "hint": "Add and customise a inline code."
+  },
+  {
+    "type": "kit-numbered-list",
+    "name": "Numbered list",
+    "group": "Typography",
+    "kind": "text",
+    "hint": "Add and customise a numbered list."
+  },
+  {
+    "type": "kit-bullet-list",
+    "name": "Bullet list",
+    "group": "Typography",
+    "kind": "text",
+    "hint": "Add and customise a bullet list."
+  },
+  {
+    "type": "kit-description-list",
+    "name": "Description list",
+    "group": "Typography",
+    "kind": "text",
+    "hint": "Add and customise a description list."
+  },
+  {
+    "type": "kit-rich-text-area",
+    "name": "Rich text area",
+    "group": "Typography",
+    "kind": "text",
+    "hint": "Add and customise a rich text area."
+  },
+  {
+    "type": "kit-highlight-text",
+    "name": "Highlight text",
+    "group": "Typography",
+    "kind": "text",
+    "hint": "Add and customise a highlight text."
+  },
+  {
+    "type": "kit-badge",
+    "name": "Badge",
+    "group": "Typography",
+    "kind": "text",
+    "hint": "Add and customise a badge."
+  },
+  {
+    "type": "kit-counter",
+    "name": "Counter",
+    "group": "Typography",
+    "kind": "text",
+    "hint": "Add and customise a counter."
+  },
+  {
+    "type": "kit-primary-button",
+    "name": "Primary button",
+    "group": "Buttons & links",
+    "kind": "button",
+    "hint": "Add and customise a primary button."
+  },
+  {
+    "type": "kit-secondary-button",
+    "name": "Secondary button",
+    "group": "Buttons & links",
+    "kind": "button",
+    "hint": "Add and customise a secondary button."
+  },
+  {
+    "type": "kit-outline-button",
+    "name": "Outline button",
+    "group": "Buttons & links",
+    "kind": "button",
+    "hint": "Add and customise a outline button."
+  },
+  {
+    "type": "kit-ghost-button",
+    "name": "Ghost button",
+    "group": "Buttons & links",
+    "kind": "button",
+    "hint": "Add and customise a ghost button."
+  },
+  {
+    "type": "kit-icon-button",
+    "name": "Icon button",
+    "group": "Buttons & links",
+    "kind": "button",
+    "hint": "Add and customise a icon button."
+  },
+  {
+    "type": "kit-text-button",
+    "name": "Text button",
+    "group": "Buttons & links",
+    "kind": "button",
+    "hint": "Add and customise a text button."
+  },
+  {
+    "type": "kit-button-group",
+    "name": "Button group",
+    "group": "Buttons & links",
+    "kind": "button",
+    "hint": "Add and customise a button group."
+  },
+  {
+    "type": "kit-floating-action-button",
+    "name": "Floating action button",
+    "group": "Buttons & links",
+    "kind": "button",
+    "hint": "Add and customise a floating action button."
+  },
+  {
+    "type": "kit-external-link",
+    "name": "External link",
+    "group": "Buttons & links",
+    "kind": "button",
+    "hint": "Add and customise a external link."
+  },
+  {
+    "type": "kit-download-link",
+    "name": "Download link",
+    "group": "Buttons & links",
+    "kind": "button",
+    "hint": "Add and customise a download link."
+  },
+  {
+    "type": "kit-back-to-top-link",
+    "name": "Back to top link",
+    "group": "Buttons & links",
+    "kind": "button",
+    "hint": "Add and customise a back to top link."
+  },
+  {
+    "type": "kit-social-link",
+    "name": "Social link",
+    "group": "Buttons & links",
+    "kind": "button",
+    "hint": "Add and customise a social link."
+  },
+  {
+    "type": "kit-image-frame",
+    "name": "Image frame",
+    "group": "Media",
+    "kind": "media",
+    "hint": "Add and customise a image frame."
+  },
+  {
+    "type": "kit-cover-image",
+    "name": "Cover image",
+    "group": "Media",
+    "kind": "media",
+    "hint": "Add and customise a cover image."
+  },
+  {
+    "type": "kit-avatar",
+    "name": "Avatar",
+    "group": "Media",
+    "kind": "media",
+    "hint": "Add and customise a avatar."
+  },
+  {
+    "type": "kit-logo-image",
+    "name": "Logo image",
+    "group": "Media",
+    "kind": "media",
+    "hint": "Add and customise a logo image."
+  },
+  {
+    "type": "kit-image-gallery",
+    "name": "Image gallery",
+    "group": "Media",
+    "kind": "media",
+    "hint": "Add and customise a image gallery."
+  },
+  {
+    "type": "kit-image-carousel",
+    "name": "Image carousel",
+    "group": "Media",
+    "kind": "media",
+    "hint": "Add and customise a image carousel."
+  },
+  {
+    "type": "kit-video-frame",
+    "name": "Video frame",
+    "group": "Media",
+    "kind": "media",
+    "hint": "Add and customise a video frame."
+  },
+  {
+    "type": "kit-video-embed",
+    "name": "Video embed",
+    "group": "Media",
+    "kind": "media",
+    "hint": "Add and customise a video embed."
+  },
+  {
+    "type": "kit-audio-player",
+    "name": "Audio player",
+    "group": "Media",
+    "kind": "media",
+    "hint": "Add and customise a audio player."
+  },
+  {
+    "type": "kit-map-frame",
+    "name": "Map frame",
+    "group": "Media",
+    "kind": "media",
+    "hint": "Add and customise a map frame."
+  },
+  {
+    "type": "kit-icon",
+    "name": "Icon",
+    "group": "Media",
+    "kind": "media",
+    "hint": "Add and customise a icon."
+  },
+  {
+    "type": "kit-decorative-shape",
+    "name": "Decorative shape",
+    "group": "Media",
+    "kind": "media",
+    "hint": "Add and customise a decorative shape."
+  },
+  {
+    "type": "kit-navigation-menu",
+    "name": "Navigation menu",
+    "group": "Navigation",
+    "kind": "nav",
+    "hint": "Add and customise a navigation menu."
+  },
+  {
+    "type": "kit-breadcrumbs",
+    "name": "Breadcrumbs",
+    "group": "Navigation",
+    "kind": "nav",
+    "hint": "Add and customise a breadcrumbs."
+  },
+  {
+    "type": "kit-tab-bar",
+    "name": "Tab bar",
+    "group": "Navigation",
+    "kind": "nav",
+    "hint": "Add and customise a tab bar."
+  },
+  {
+    "type": "kit-pill-navigation",
+    "name": "Pill navigation",
+    "group": "Navigation",
+    "kind": "nav",
+    "hint": "Add and customise a pill navigation."
+  },
+  {
+    "type": "kit-pagination",
+    "name": "Pagination",
+    "group": "Navigation",
+    "kind": "nav",
+    "hint": "Add and customise a pagination."
+  },
+  {
+    "type": "kit-anchor-menu",
+    "name": "Anchor menu",
+    "group": "Navigation",
+    "kind": "nav",
+    "hint": "Add and customise a anchor menu."
+  },
+  {
+    "type": "kit-side-navigation",
+    "name": "Side navigation",
+    "group": "Navigation",
+    "kind": "nav",
+    "hint": "Add and customise a side navigation."
+  },
+  {
+    "type": "kit-mobile-menu",
+    "name": "Mobile menu",
+    "group": "Navigation",
+    "kind": "nav",
+    "hint": "Add and customise a mobile menu."
+  },
+  {
+    "type": "kit-progress-steps",
+    "name": "Progress steps",
+    "group": "Navigation",
+    "kind": "nav",
+    "hint": "Add and customise a progress steps."
+  },
+  {
+    "type": "kit-footer-links",
+    "name": "Footer links",
+    "group": "Navigation",
+    "kind": "nav",
+    "hint": "Add and customise a footer links."
+  },
+  {
+    "type": "kit-accordion",
+    "name": "Accordion",
+    "group": "Interactive",
+    "kind": "interactive",
+    "hint": "Add and customise a accordion."
+  },
+  {
+    "type": "kit-faq-item",
+    "name": "FAQ item",
+    "group": "Interactive",
+    "kind": "interactive",
+    "hint": "Add and customise a faq item."
+  },
+  {
+    "type": "kit-toggle-switch",
+    "name": "Toggle switch",
+    "group": "Interactive",
+    "kind": "interactive",
+    "hint": "Add and customise a toggle switch."
+  },
+  {
+    "type": "kit-checkbox",
+    "name": "Checkbox",
+    "group": "Interactive",
+    "kind": "interactive",
+    "hint": "Add and customise a checkbox."
+  },
+  {
+    "type": "kit-radio-group",
+    "name": "Radio group",
+    "group": "Interactive",
+    "kind": "interactive",
+    "hint": "Add and customise a radio group."
+  },
+  {
+    "type": "kit-select-menu",
+    "name": "Select menu",
+    "group": "Interactive",
+    "kind": "interactive",
+    "hint": "Add and customise a select menu."
+  },
+  {
+    "type": "kit-text-input",
+    "name": "Text input",
+    "group": "Interactive",
+    "kind": "interactive",
+    "hint": "Add and customise a text input."
+  },
+  {
+    "type": "kit-email-input",
+    "name": "Email input",
+    "group": "Interactive",
+    "kind": "interactive",
+    "hint": "Add and customise a email input."
+  },
+  {
+    "type": "kit-search-input",
+    "name": "Search input",
+    "group": "Interactive",
+    "kind": "interactive",
+    "hint": "Add and customise a search input."
+  },
+  {
+    "type": "kit-textarea",
+    "name": "Textarea",
+    "group": "Interactive",
+    "kind": "interactive",
+    "hint": "Add and customise a textarea."
+  },
+  {
+    "type": "kit-range-slider",
+    "name": "Range slider",
+    "group": "Interactive",
+    "kind": "interactive",
+    "hint": "Add and customise a range slider."
+  },
+  {
+    "type": "kit-number-input",
+    "name": "Number input",
+    "group": "Interactive",
+    "kind": "interactive",
+    "hint": "Add and customise a number input."
+  },
+  {
+    "type": "kit-date-picker",
+    "name": "Date picker",
+    "group": "Interactive",
+    "kind": "interactive",
+    "hint": "Add and customise a date picker."
+  },
+  {
+    "type": "kit-contact-form",
+    "name": "Contact form",
+    "group": "Interactive",
+    "kind": "interactive",
+    "hint": "Add and customise a contact form."
+  },
+  {
+    "type": "kit-newsletter-form",
+    "name": "Newsletter form",
+    "group": "Interactive",
+    "kind": "interactive",
+    "hint": "Add and customise a newsletter form."
+  },
+  {
+    "type": "kit-login-form",
+    "name": "Login form",
+    "group": "Interactive",
+    "kind": "interactive",
+    "hint": "Add and customise a login form."
+  },
+  {
+    "type": "kit-modal-trigger",
+    "name": "Modal trigger",
+    "group": "Interactive",
+    "kind": "interactive",
+    "hint": "Add and customise a modal trigger."
+  },
+  {
+    "type": "kit-tooltip",
+    "name": "Tooltip",
+    "group": "Interactive",
+    "kind": "interactive",
+    "hint": "Add and customise a tooltip."
+  },
+  {
+    "type": "kit-popover",
+    "name": "Popover",
+    "group": "Interactive",
+    "kind": "interactive",
+    "hint": "Add and customise a popover."
+  },
+  {
+    "type": "kit-notification-banner",
+    "name": "Notification banner",
+    "group": "Interactive",
+    "kind": "interactive",
+    "hint": "Add and customise a notification banner."
+  },
+  {
+    "type": "kit-basic-card",
+    "name": "Basic card",
+    "group": "Cards & content",
+    "kind": "card",
+    "hint": "Add and customise a basic card."
+  },
+  {
+    "type": "kit-feature-card",
+    "name": "Feature card",
+    "group": "Cards & content",
+    "kind": "card",
+    "hint": "Add and customise a feature card."
+  },
+  {
+    "type": "kit-profile-card",
+    "name": "Profile card",
+    "group": "Cards & content",
+    "kind": "card",
+    "hint": "Add and customise a profile card."
+  },
+  {
+    "type": "kit-product-card",
+    "name": "Product card",
+    "group": "Cards & content",
+    "kind": "card",
+    "hint": "Add and customise a product card."
+  },
+  {
+    "type": "kit-pricing-card",
+    "name": "Pricing card",
+    "group": "Cards & content",
+    "kind": "card",
+    "hint": "Add and customise a pricing card."
+  },
+  {
+    "type": "kit-testimonial-card",
+    "name": "Testimonial card",
+    "group": "Cards & content",
+    "kind": "card",
+    "hint": "Add and customise a testimonial card."
+  }
+];
+const extraLibrary = Object.entries(extraElements.reduce((groups,item)=>{(groups[item.group] ||= []).push({...item,icon:BoxIcon});return groups;},{})).map(([group,items])=>({group,items}));
+library.push(...extraLibrary);
+
 const makeBlock = (type) => {
   const base = { id: crypto.randomUUID(), type };
   const defaults = {
@@ -56,13 +761,14 @@ const makeBlock = (type) => {
     spacer: {},
     list: { title: 'What you get', text: 'Simple to use\nEasy to share\nMade for everyone' },
   };
-  return { ...base, ...(defaults[type] || {}) };
+  const extra = extraElements.find(item => item.type === type);
+  return { ...base, ...(defaults[type] || {}), ...(extra ? { title: extra.name, text: extra.hint, kind: extra.kind } : {}) };
 };
 
 const safeUrl = (url, fallback = '#') => /^(https?:|mailto:|tel:|#|\/)/i.test(String(url || '').trim()) ? String(url).trim() : fallback;
 
 function Block({ block, selected, onSelect, onEdit, preview, onDragStart, onDrop }) {
-  const common = { draggable: !preview && block.type !== 'textBox', onDragStart: (event) => onDragStart(event, block.id), onDragOver: (event) => event.preventDefault(), onDrop: (event) => { event.preventDefault(); event.stopPropagation(); onDrop(block.id); }, className: `site-block block-${block.type} motion-${block.animation || 'none'} ${selected && !preview ? 'is-selected' : ''}`, style: { color: block.color || undefined, backgroundColor: block.backgroundColor || undefined, textAlign: block.textAlign || undefined }, onClick: (event) => { event.stopPropagation(); onSelect(); } };
+  const common = { draggable: !preview && block.type !== 'textBox', onDragStart: (event) => onDragStart(event, block.id), onDragOver: (event) => event.preventDefault(), onDrop: (event) => { event.preventDefault(); event.stopPropagation(); onDrop(block.id); }, className: `site-block block-${block.type} motion-${block.animation || 'none'} ${selected && !preview ? 'is-selected' : ''}`, style: { color: block.color || undefined, backgroundColor: block.backgroundColor || undefined, textAlign: block.textAlign || undefined, width: block.width ? `${block.width}px` : undefined, height: block.height ? `${block.height}px` : undefined }, onClick: (event) => { event.stopPropagation(); onSelect(); } };
   const action = (key, value) => onEdit(block.id, key, value);
   return (
     <section {...common}>
@@ -84,9 +790,10 @@ function Block({ block, selected, onSelect, onEdit, preview, onDragStart, onDrop
       {block.type === 'cards' && <div className="cards-content"><h2>{block.title}</h2><div className="cards-grid">{(block.text || '').split('\n').filter(Boolean).map((item,i)=><article className="feature-card" key={i}><span className="feature-card-icon"><Sparkles size={18}/></span><h3>{item}</h3><p>Describe this feature and why it matters to your visitors.</p></article>)}</div></div>}
       {block.type === 'testimonial' && <div className="testimonial-content"><span className="eyebrow">KIND WORDS</span><blockquote>{block.title}</blockquote><p>{block.text}</p></div>}
       {block.type === 'faq' && <div className="faq-content"><h2>{block.title}</h2>{(block.text || '').split('\n').filter(Boolean).reduce((pairs,item,i,arr)=>i%2===0?[...pairs,{q:item,a:arr[i+1]||'Add an answer in the properties panel.'}]:pairs,[]).map((pair,i)=><article className="faq-item" key={i}><strong>{pair.q}</strong><p>{pair.a}</p></article>)}</div>}
+      {block.type.startsWith('kit-') && <div className={`kit-element kit-${block.kind || 'layout'}`} data-element={block.type}><span className="kit-element-label">{block.title || 'Untitled element'}</span>{block.kind === 'button' && <a className="kit-action" href={preview ? safeUrl(block.href) : undefined} onClick={e=>{if(!preview)e.preventDefault();}}>{block.buttonLabel || block.title}</a>}{block.kind === 'text' && <p>{block.text}</p>}{block.kind === 'media' && <div className="kit-media-placeholder"><Image size={24}/><span>{block.text || 'Add media'}</span></div>}{block.kind === 'interactive' && <div className="kit-control">{block.type.includes('checkbox') || block.type.includes('toggle') ? <label><input type="checkbox" disabled={!preview}/> {block.text || 'Option'}</label> : block.type.includes('select') ? <select disabled={!preview}><option>{block.text || 'Choose an option'}</option></select> : block.type.includes('textarea') ? <textarea placeholder={block.text || 'Write here…'} disabled={!preview}/> : <input placeholder={block.text || 'Enter a value'} type={block.type.includes('email')?'email':block.type.includes('number')?'number':'text'} disabled={!preview}/>}</div>}{block.kind === 'nav' && <nav className="kit-nav"><a href="#home">Home</a><a href="#about">About</a><a href="#contact">Contact</a></nav>}{block.kind === 'layout' && <div className="kit-empty-area">{block.text || 'Empty layout area'}</div>}{block.kind === 'card' && <div className="kit-card-body"><p>{block.text}</p></div>}{block.kind === 'data' && <div className="kit-data-body"><strong>{block.value || '—'}</strong><p>{block.text}</p></div>}</div>}
       {block.type === 'divider' && <hr className="content-divider"/>}
       {block.type === 'spacer' && <div className="content-spacer"/>}
-      {!preview && selected && <span className="block-handle"><MousePointer2 size={12}/> Selected</span>}
+      {!preview && selected && <><span className="block-handle"><MousePointer2 size={12}/> Selected</span><span className="resize-handle" title="Drag to resize" onPointerDown={event=>{event.preventDefault();event.stopPropagation();const el=event.currentTarget.parentElement;const rect=el.getBoundingClientRect();const sx=event.clientX,sy=event.clientY,sw=rect.width,sh=rect.height;const move=ev=>onEdit(block.id,{width:Math.max(40,Math.round(sw+ev.clientX-sx)),height:Math.max(28,Math.round(sh+ev.clientY-sy))});const up=()=>{window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up);};window.addEventListener('pointermove',move);window.addEventListener('pointerup',up,{once:true});}}/></>}
     </section>
   );
 }
@@ -159,7 +866,7 @@ export default function App() {
   const [search, setSearch] = useState('');
   const [preview, setPreview] = useState(false);
   const [device, setDevice] = useState('desktop');
-  const pageWidth = activePage?.width || 1160;
+  const pageWidth = activePage?.width || '100%';
   const setPageWidth = width => setPages(items => items.map(page => page.id === activePage?.id ? {...page,width:width==='100%'?'100%':Number(width)} : page));
 
   const skipHistory = useRef(false);
@@ -252,13 +959,15 @@ export default function App() {
 
   const handleLibraryDragStart = (event, type) => {
     setDragged({ kind: 'new', type });
-    event.dataTransfer.effectAllowed = 'copy';
+    event.dataTransfer.effectAllowed = 'copyMove';
     event.dataTransfer.setData('text/plain', type);
+    const ghost = document.createElement('canvas'); ghost.width = 1; ghost.height = 1; event.dataTransfer.setDragImage(ghost, 0, 0);
   };
   const handleBlockDragStart = (event, id) => {
     setDragged({ kind: 'move', id });
     event.dataTransfer.effectAllowed = 'move';
     event.dataTransfer.setData('text/plain', id);
+    const ghost = document.createElement('canvas'); ghost.width = 1; ghost.height = 1; event.dataTransfer.setDragImage(ghost, 0, 0);
   };
   const handleDrop = (targetId = null) => {
     if (!dragged) return;
@@ -374,8 +1083,8 @@ export default function App() {
         </aside>}
 
         <main className="canvas-area" onClick={() => setSelected(null)}>
-          <div className="canvas-toolbar"><div className="breadcrumb"><span>{projectName}</span><ChevronRight size={13}/><strong>{pageName}</strong></div><div className="canvas-tools"><label className="width-control">Width <select value={pageWidth} onChange={e=>setPageWidth(e.target.value)}><option value="760">760</option><option value="960">960</option><option value="1160">1160</option><option value="1320">1320</option><option value="1440">1440</option><option value="100%">Fluid</option></select></label><button className={device === 'desktop' ? 'chosen' : ''} onClick={(e) => {e.stopPropagation();setDevice('desktop')}} title="Desktop"><Monitor size={16}/></button><button className={device === 'mobile' ? 'chosen' : ''} onClick={(e) => {e.stopPropagation();setDevice('mobile')}} title="Mobile"><Smartphone size={16}/></button><span className="zoom-label">{device === 'desktop' ? '100%' : 'Mobile'}</span></div></div>
-          <div className="page-stage" onDragOver={event => { event.preventDefault(); event.dataTransfer.dropEffect = dragged?.kind === 'move' ? 'move' : 'copy'; }} onDrop={event => { event.preventDefault(); handleDrop(null); }}><div className={`website-page ${device === 'mobile' ? 'mobile-page' : ''}`} style={{width:device==='mobile'?390:pageWidth==='100%'?'100%':Number(pageWidth)}} onClick={e => e.stopPropagation()}>
+          <div className="canvas-toolbar"><div className="breadcrumb"><span>{projectName}</span><ChevronRight size={13}/><strong>{pageName}</strong></div><div className="canvas-tools"><button className={device === 'desktop' ? 'chosen' : ''} onClick={(e) => {e.stopPropagation();setDevice('desktop')}} title="Desktop"><Monitor size={16}/></button><button className={device === 'mobile' ? 'chosen' : ''} onClick={(e) => {e.stopPropagation();setDevice('mobile')}} title="Mobile"><Smartphone size={16}/></button><span className="zoom-label">{device === 'desktop' ? '100%' : 'Mobile'}</span></div></div>
+          <div className={`page-stage ${dragged ? 'is-drop-target' : ''}`} onDragOver={event => { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; }} onDrop={event => { event.preventDefault(); handleDrop(null); }}><div className={`website-page ${device === 'mobile' ? 'mobile-page' : ''}`} style={{width:device==='mobile'?390:'100%'}} onClick={e => e.stopPropagation()}>
             {blocks.length === 0 ? <div className="empty-page"><div className="empty-icon"><LayoutTemplate size={25}/></div><h2>Your page is a blank canvas.</h2><p>Add an element from the left to get started.</p><button onClick={() => addBlock('hero')}><Plus size={15}/> Add your first element</button></div> : blocks.map(block => <Block key={block.id} block={block} selected={selected === block.id} onSelect={() => !preview && setSelected(block.id)} onEdit={editBlock} preview={preview} onDragStart={handleBlockDragStart} onDrop={handleDrop}/>)}
             {!preview && <button className="add-section" onClick={() => addBlock('hero')}><Plus size={15}/> Add section</button>}
           </div></div>
@@ -403,7 +1112,7 @@ export default function App() {
             </div>
             <div className="property-section"><h3>Motion</h3><label className="field-label">Entrance animation<select value={current.animation||'none'} onChange={e=>editBlock(current.id,'animation',e.target.value)}><option value="none">None</option><option value="fade">Fade in</option><option value="rise">Rise</option><option value="zoom">Zoom</option><option value="slide">Slide in</option></select></label></div>
             <div className="property-note"><Sparkles size={15}/><span>Changes apply to this element only.</span></div>
-          </div> : <div className="page-settings"><div className="settings-preview"><div className="settings-preview-icon"><Globe2 size={21}/></div><strong>{pageName} page</strong><span>Your website page</span></div><label className="field-label">Page name<input value={pageName} onChange={e => {setPageName(e.target.value);setSaved(false)}}/></label><label className="field-label">Page width<select value={pageWidth} onChange={e=>setPageWidth(e.target.value)}><option value="760">760px — Compact</option><option value="960">960px — Standard</option><option value="1160">1160px — Wide</option><option value="1320">1320px — Extra wide</option><option value="1440">1440px — Maximum</option><option value="100%">100% — Fluid</option></select></label><div className="property-note"><MousePointer2 size={15}/><span>Select an element on the page to edit its content and move it around.</span></div></div>}
+          </div> : <div className="page-settings"><div className="settings-preview"><div className="settings-preview-icon"><Globe2 size={21}/></div><strong>{pageName} page</strong><span>Your website page</span></div><label className="field-label">Page name<input value={pageName} onChange={e => {setPageName(e.target.value);setSaved(false)}}/></label><div className="property-note"><MousePointer2 size={15}/><span>Select an element on the page to edit its content and move it around.</span></div></div>}
         </aside>}
       </div>
       <div className="bottom-hint"><span><kbd>Click</kbd> to select</span><span><kbd>+</kbd> to add elements</span><span>Simple by design <Sparkles size={12}/></span></div>
