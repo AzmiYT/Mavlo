@@ -4,7 +4,7 @@ import {
   CircleHelp, Columns2, Eye, FilePlus2, Globe2, Heading1, Image,
   LayoutTemplate, Link2, List, Menu, Monitor, MousePointer2, Plus,
   Redo2, Search, Settings2, Smartphone, Sparkles, Square, Trash2,
-  Type, Undo2, X
+  Type, Undo2, X, Box as BoxIcon, Circle, Upload
 } from 'lucide-react';
 
 const library = [
@@ -12,6 +12,8 @@ const library = [
     { type: 'navbar', name: 'Navigation bar', icon: Menu, hint: 'Logo and page links' },
     { type: 'header', name: 'Simple header', icon: AlignLeft, hint: 'A clean, blank header' },
     { type: 'textBox', name: 'Free text', icon: Type, hint: 'Place text anywhere' },
+    { type: 'container', name: 'Container', icon: BoxIcon, hint: 'A blank layout area' },
+    { type: 'shape', name: 'Shape', icon: Circle, hint: 'A customizable shape' },
     { type: 'hero', name: 'Hero section', icon: LayoutTemplate, hint: 'Headline and call to action' },
     { type: 'columns', name: 'Two columns', icon: Columns2, hint: 'Side-by-side content' },
     { type: 'footer', name: 'Footer', icon: AlignLeft, hint: 'Bottom section and links' },
@@ -42,7 +44,9 @@ const makeBlock = (type) => {
     footer: { title: 'Made with Mavlo', text: '© 2026 Your website. All rights reserved.' },
     heading: { title: 'A new section' },
     text: { text: 'Add your own text here. Tell visitors what makes your website special.' },
-    image: { title: 'Your image goes here' },
+    image: { title: 'Your image', imageUrl: '', imageFit: 'cover', width: 520, height: 280 },
+    container: { title: 'Container', width: 520, height: 220 },
+    shape: { title: '', shape: 'rectangle', width: 180, height: 110, radius: 16 },
     button: { title: 'Click me' },
     link: { title: 'Learn more' },
     cards: { title: 'Everything you need', text: 'Simple setup\nFlexible tools\nHelpful support' },
@@ -69,9 +73,11 @@ function Block({ block, selected, onSelect, onEdit, preview, onDragStart, onDrop
       {block.type === 'footer' && <div className="footer-content"><strong>{block.title}</strong><span>{block.text}</span></div>}
       {block.type === 'heading' && <h2 className="simple-heading">{block.title}</h2>}
       {block.type === 'text' && <p className="simple-text">{block.text}</p>}
-      {block.type === 'image' && <div className="image-placeholder"><Image size={25}/><span>{block.title}</span></div>}
-      {block.type === 'button' && <div className="button-wrap"><button className="primary-cta">{block.title}</button></div>}
-      {block.type === 'link' && <div className="link-wrap"><a>{block.title} <span>↗</span></a></div>}
+      {block.type === 'image' && <div className="image-element" style={{width:block.width||520,height:block.height||280}}>{block.imageUrl ? <img src={block.imageUrl} alt={block.title||'Website image'} style={{objectFit:block.imageFit||'cover'}}/> : <div className="image-placeholder"><Image size={25}/><span>{block.title || 'Upload an image'}</span></div>}</div>}
+      {block.type === 'container' && <div className="free-container" style={{width:block.width||520,minHeight:block.height||220,borderRadius:block.radius??14}}>{block.title && <span>{block.title}</span>}</div>}
+      {block.type === 'shape' && <div className="shape-element" style={{width:block.width||180,height:block.height||110,borderRadius:block.shape==='circle'?'50%':(block.radius??16)}}/>}
+      {block.type === 'button' && <div className="button-wrap"><a className="primary-cta" href={preview ? (block.href||'#') : undefined} onClick={e=>{if(!preview)e.preventDefault();}}>{block.title}</a></div>}
+      {block.type === 'link' && <div className="link-wrap"><a href={preview ? (block.href||'#') : undefined} onClick={e=>{if(!preview)e.preventDefault();}}>{block.title} <span>↗</span></a></div>}
       {block.type === 'list' && <div className="list-content"><h3>{block.title}</h3><ul>{block.text.split('\n').map((item, i) => <li key={i}>{item}</li>)}</ul></div>}
       {block.type === 'cards' && <div className="cards-content"><h2>{block.title}</h2><div className="cards-grid">{(block.text || '').split('\n').filter(Boolean).map((item,i)=><article className="feature-card" key={i}><span className="feature-card-icon"><Sparkles size={18}/></span><h3>{item}</h3><p>Describe this feature and why it matters to your visitors.</p></article>)}</div></div>}
       {block.type === 'testimonial' && <div className="testimonial-content"><span className="eyebrow">KIND WORDS</span><blockquote>{block.title}</blockquote><p>{block.text}</p></div>}
@@ -126,6 +132,7 @@ export default function App() {
   const [historyIndex,setHistoryIndex] = useState(0);
   const historyReady = useRef(false);
   const importInput = useRef(null);
+  const imageInput = useRef(null);
   const [projectName, setProjectName] = useState(() => localStorage.getItem('mavlo-project-name') || 'My website');
   const [renamingProject, setRenamingProject] = useState(false);
   const [showProjects, setShowProjects] = useState(false);
@@ -147,6 +154,8 @@ export default function App() {
   const [search, setSearch] = useState('');
   const [preview, setPreview] = useState(false);
   const [device, setDevice] = useState('desktop');
+  const pageWidth = activePage?.width || 1160;
+  const setPageWidth = width => setPages(items => items.map(page => page.id === activePage?.id ? {...page,width:width==='100%'?'100%':Number(width)} : page));
 
   useEffect(() => {
     if (!historyReady.current) { historyReady.current=true; setHistory([JSON.stringify(pages)]); return; }
@@ -166,6 +175,9 @@ export default function App() {
     const parts = blocks.map(b => {
       if (b.type === 'header') return '<header><strong>'+esc(b.title)+'</strong><nav>'+esc(b.text)+'</nav></header>';
       if (b.type === 'textBox') return '<div style="position:absolute;left:'+Number(b.x||0)+'px;top:'+Number(b.y||0)+'px;width:'+Number(b.width||320)+'px">'+esc(b.title)+'</div>';
+      if (b.type === 'image') return b.imageUrl ? '<section><img src="'+esc(b.imageUrl)+'" alt="'+esc(b.title)+'" style="display:block;width:'+Number(b.width||520)+'px;height:'+Number(b.height||280)+'px;object-fit:'+esc(b.imageFit||'cover')+';max-width:100%"></section>' : '<section>'+esc(b.title||'Image')+'</section>';
+      if (b.type === 'container') return '<div style="width:'+Number(b.width||520)+'px;min-height:'+Number(b.height||220)+'px;border:1px solid #ddd;border-radius:'+Number(b.radius??14)+'px;margin:24px 7%">'+esc(b.title)+'</div>';
+      if (b.type === 'shape') return '<div style="width:'+Number(b.width||180)+'px;height:'+Number(b.height||110)+'px;background:'+esc(b.backgroundColor||'#dedaff')+';border-radius:'+(b.shape==='circle'?'50%':Number(b.radius??16)+'px')+';margin:24px 7%"></div>';
       if (b.type === 'navbar') return '<header><strong>'+esc(b.title)+'</strong><nav>'+esc(b.text)+'</nav></header>';
       if (b.type === 'hero') return '<section class="hero"><h1>'+esc(b.title)+'</h1><p>'+esc(b.text)+'</p><a class="button">'+esc(b.button)+'</a></section>';
       if (b.type === 'columns') return '<section class="columns"><div><h2>'+esc(b.title)+'</h2><p>'+esc(b.text)+'</p></div><div class="art">Your story starts here.</div></section>';
@@ -315,8 +327,8 @@ export default function App() {
         </aside>}
 
         <main className="canvas-area" onClick={() => setSelected(null)}>
-          <div className="canvas-toolbar"><div className="breadcrumb"><span>{projectName}</span><ChevronRight size={13}/><strong>{pageName}</strong></div><div className="canvas-tools"><button className={device === 'desktop' ? 'chosen' : ''} onClick={(e) => {e.stopPropagation();setDevice('desktop')}} title="Desktop"><Monitor size={16}/></button><button className={device === 'mobile' ? 'chosen' : ''} onClick={(e) => {e.stopPropagation();setDevice('mobile')}} title="Mobile"><Smartphone size={16}/></button><span className="zoom-label">{device === 'desktop' ? '100%' : 'Mobile'}</span></div></div>
-          <div className="page-stage" onDragOver={event => { event.preventDefault(); event.dataTransfer.dropEffect = dragged?.kind === 'move' ? 'move' : 'copy'; }} onDrop={event => { event.preventDefault(); handleDrop(null); }}><div className={`website-page ${device === 'mobile' ? 'mobile-page' : ''}`} onClick={e => e.stopPropagation()}>
+          <div className="canvas-toolbar"><div className="breadcrumb"><span>{projectName}</span><ChevronRight size={13}/><strong>{pageName}</strong></div><div className="canvas-tools"><label className="width-control">Width <select value={pageWidth} onChange={e=>setPageWidth(e.target.value)}><option value="760">760</option><option value="960">960</option><option value="1160">1160</option><option value="1320">1320</option><option value="1440">1440</option><option value="100%">Fluid</option></select></label><button className={device === 'desktop' ? 'chosen' : ''} onClick={(e) => {e.stopPropagation();setDevice('desktop')}} title="Desktop"><Monitor size={16}/></button><button className={device === 'mobile' ? 'chosen' : ''} onClick={(e) => {e.stopPropagation();setDevice('mobile')}} title="Mobile"><Smartphone size={16}/></button><span className="zoom-label">{device === 'desktop' ? '100%' : 'Mobile'}</span></div></div>
+          <div className="page-stage" onDragOver={event => { event.preventDefault(); event.dataTransfer.dropEffect = dragged?.kind === 'move' ? 'move' : 'copy'; }} onDrop={event => { event.preventDefault(); handleDrop(null); }}><div className={`website-page ${device === 'mobile' ? 'mobile-page' : ''}`} style={{width:device==='mobile'?390:pageWidth==='100%'?'100%':Number(pageWidth)}} onClick={e => e.stopPropagation()}>
             {blocks.length === 0 ? <div className="empty-page"><div className="empty-icon"><LayoutTemplate size={25}/></div><h2>Your page is a blank canvas.</h2><p>Add an element from the left to get started.</p><button onClick={() => addBlock('hero')}><Plus size={15}/> Add your first element</button></div> : blocks.map(block => <Block key={block.id} block={block} selected={selected === block.id} onSelect={() => !preview && setSelected(block.id)} onEdit={editBlock} preview={preview} onDragStart={handleBlockDragStart} onDrop={handleDrop}/>)}
             {!preview && <button className="add-section" onClick={() => addBlock('hero')}><Plus size={15}/> Add section</button>}
           </div></div>
@@ -332,6 +344,8 @@ export default function App() {
               {current.title !== undefined && <label className="field-label">Title<input value={current.title} onChange={e => editBlock(current.id, 'title', e.target.value)}/></label>}
               {current.text !== undefined && <label className="field-label">{current.type === 'navbar' ? 'Navigation links' : 'Text'}<textarea rows={current.type === 'list' ? 4 : 3} value={current.text} onChange={e => editBlock(current.id, 'text', e.target.value)}/></label>}
               {current.button !== undefined && <label className="field-label">Button label<input value={current.button} onChange={e => editBlock(current.id, 'button', e.target.value)}/></label>}
+              {(current.type==='button'||current.type==='link') && <label className="field-label">Link URL<input value={current.href||''} placeholder="https://example.com" onChange={e=>editBlock(current.id,'href',e.target.value)}/></label>}
+              {current.type==='image' && <><button className="upload-image-button" onClick={()=>imageInput.current?.click()}><Upload size={14}/> Upload your image</button><input ref={imageInput} hidden type="file" accept="image/*" onChange={e=>{const file=e.target.files?.[0];if(!file)return;if(file.size>1500000){alert('Please choose an image smaller than 1.5 MB.');e.target.value='';return;}const reader=new FileReader();reader.onload=()=>editBlock(current.id,'imageUrl',String(reader.result));reader.readAsDataURL(file);e.target.value='';}}/><label className="field-label">Image URL<input value={current.imageUrl?.startsWith('data:')?'':current.imageUrl||''} placeholder="https://..." onChange={e=>editBlock(current.id,'imageUrl',e.target.value)}/></label><label className="field-label">Alt text<input value={current.title||''} onChange={e=>editBlock(current.id,'title',e.target.value)}/></label><label className="field-label">Image fit<select value={current.imageFit||'cover'} onChange={e=>editBlock(current.id,'imageFit',e.target.value)}><option value="cover">Cover</option><option value="contain">Contain</option></select></label><label className="field-label">Width<input type="number" min="80" value={current.width||520} onChange={e=>editBlock(current.id,'width',Number(e.target.value))}/></label><label className="field-label">Height<input type="number" min="60" value={current.height||280} onChange={e=>editBlock(current.id,'height',Number(e.target.value))}/></label></>}
               {current.type === 'textBox' && <><label className="field-label">Horizontal position<input type="number" value={current.x ?? 120} onChange={e=>editBlock(current.id,'x',Number(e.target.value))}/></label><label className="field-label">Vertical position<input type="number" value={current.y ?? 150} onChange={e=>editBlock(current.id,'y',Number(e.target.value))}/></label><label className="field-label">Width<input type="number" min="80" value={current.width ?? 320} onChange={e=>editBlock(current.id,'width',Number(e.target.value))}/></label></>}
             </div>
             <div className="property-section"><h3>Appearance</h3>
@@ -341,7 +355,7 @@ export default function App() {
               <button className="reset-style-button" onClick={() => { editBlock(current.id, 'color', ''); editBlock(current.id, 'backgroundColor', ''); editBlock(current.id, 'textAlign', ''); }}>Reset appearance</button>
             </div>
             <div className="property-note"><Sparkles size={15}/><span>Changes apply to this element only.</span></div>
-          </div> : <div className="page-settings"><div className="settings-preview"><div className="settings-preview-icon"><Globe2 size={21}/></div><strong>{pageName} page</strong><span>Your website page</span></div><label className="field-label">Page name<input value={pageName} onChange={e => {setPageName(e.target.value);setSaved(false)}}/></label><div className="setting-row"><span><Monitor size={16}/> Page width</span><strong>Standard <ChevronDown size={13}/></strong></div><div className="property-note"><MousePointer2 size={15}/><span>Select an element on the page to edit its content and move it around.</span></div></div>}
+          </div> : <div className="page-settings"><div className="settings-preview"><div className="settings-preview-icon"><Globe2 size={21}/></div><strong>{pageName} page</strong><span>Your website page</span></div><label className="field-label">Page name<input value={pageName} onChange={e => {setPageName(e.target.value);setSaved(false)}}/></label><label className="field-label">Page width<select value={pageWidth} onChange={e=>setPageWidth(e.target.value)}><option value="760">760px — Compact</option><option value="960">960px — Standard</option><option value="1160">1160px — Wide</option><option value="1320">1320px — Extra wide</option><option value="1440">1440px — Maximum</option><option value="100%">100% — Fluid</option></select></label><div className="property-note"><MousePointer2 size={15}/><span>Select an element on the page to edit its content and move it around.</span></div></div>}
         </aside>}
       </div>
       <div className="bottom-hint"><span><kbd>Click</kbd> to select</span><span><kbd>+</kbd> to add elements</span><span>Simple by design <Sparkles size={12}/></span></div>
