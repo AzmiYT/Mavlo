@@ -82,3 +82,10 @@
 @keyframes motion-rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
 @keyframes motion-zoom{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
 @keyframes motion-slide{from{opacity:0;transform:translateX(-22px)}to{opacity:1;transform:translateX(0)}}
+
+/* Mavlo V3 polish */
+.file-actions{flex-wrap:wrap}.file-actions button{flex:1 1 calc(50% - 4px);white-space:nowrap}
+.add-page:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid #6557e8;outline-offset:2px}
+.save-status,.panel-heading p,.selected-summary small,.settings-preview span,.zoom-label,.canvas-footer{color:#6f7585}
+.field-label{font-size:11px}.field-label input,.field-label textarea,.field-label select{font-size:12px}.element-card{font-size:11px}
