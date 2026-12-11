@@ -195,6 +195,17 @@ export default function App() {
     setSaved(false);
   };
 
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      const typing = ['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName);
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') { event.preventDefault(); event.shiftKey ? redo() : undo(); }
+      else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'y') { event.preventDefault(); redo(); }
+      else if (!typing && event.key === 'Delete' && selected) { event.preventDefault(); deleteBlock(); }
+      else if (!typing && event.key === '/') { event.preventDefault(); document.querySelector('.search-box input')?.focus(); }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
   return (
     <div className={`app-shell ${preview ? 'preview-mode' : ''}`}>
       <header className="topbar">
