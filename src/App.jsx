@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   AlignLeft, ArrowDown, ArrowUp, Check, ChevronDown, ChevronRight,
   CircleHelp, Columns2, Eye, FilePlus2, Globe2, Heading1, Image,
@@ -41,8 +41,8 @@ const makeBlock = (type) => {
   return { ...base, ...(defaults[type] || {}) };
 };
 
-function Block({ block, selected, onSelect, onEdit, preview }) {
-  const common = { className: `site-block block-${block.type} ${selected && !preview ? 'is-selected' : ''}`, onClick: (event) => { event.stopPropagation(); onSelect(); } };
+function Block({ block, selected, onSelect, onEdit, preview, onDragStart, onDrop }) {
+  const common = { draggable: !preview, onDragStart: (event) => onDragStart(event, block.id), onDragOver: (event) => event.preventDefault(), onDrop: (event) => { event.preventDefault(); event.stopPropagation(); onDrop(block.id); }, className: `site-block block-${block.type} ${selected && !preview ? 'is-selected' : ''}`, onClick: (event) => { event.stopPropagation(); onSelect(); } };
   const action = (key, value) => onEdit(block.id, key, value);
   return (
     <section {...common}>
@@ -63,14 +63,14 @@ function Block({ block, selected, onSelect, onEdit, preview }) {
 }
 
 export default function App() {
-  const [blocks, setBlocks] = useState([makeBlock('navbar'), makeBlock('hero'), makeBlock('columns'), makeBlock('footer')]);
+  const [blocks, setBlocks] = useState(() => {\n    try { const saved = localStorage.getItem('mavlo-project-v1'); if (saved) { const data = JSON.parse(saved); if (Array.isArray(data.blocks)) return data.blocks; } } catch {}\n    return [makeBlock('navbar'), makeBlock('hero'), makeBlock('columns'), makeBlock('footer')];\n  });
   const [selected, setSelected] = useState(null);
   const [activeTab, setActiveTab] = useState('Elements');
   const [search, setSearch] = useState('');
   const [preview, setPreview] = useState(false);
   const [device, setDevice] = useState('desktop');
   const [pageName, setPageName] = useState('Home');
-  const [saved, setSaved] = useState(true);
+  const [saved, setSaved] = useState(true);\n  const [dragged, setDragged] = useState(null);\n\n  useEffect(() => {\n    try { localStorage.setItem('mavlo-project-v1', JSON.stringify({ blocks, pageName, updatedAt: Date.now() })); setSaved(true); }\n    catch { setSaved(false); }\n  }, [blocks, pageName]);\n\n  const handleLibraryDragStart = (event, type) => { setDragged({ kind: 'new', type }); event.dataTransfer.effectAllowed = 'copy'; event.dataTransfer.setData('text/plain', type); };\n  const handleBlockDragStart = (event, id) => { setDragged({ kind: 'move', id }); event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', id); };\n  const handleDrop = (targetId = null) => {\n    if (!dragged) return;\n    if (dragged.kind === 'new') {\n      const block = makeBlock(dragged.type);\n      setBlocks(items => { const next = [...items]; const index = targetId ? next.findIndex(item => item.id === targetId) : -1; next.splice(index < 0 ? next.length : index, 0, block); return next; });\n      setSelected(block.id);\n    } else if (dragged.kind === 'move' && dragged.id !== targetId) {\n      setBlocks(items => { const next = [...items]; const from = next.findIndex(item => item.id === dragged.id); const to = targetId ? next.findIndex(item => item.id === targetId) : next.length - 1; if (from < 0 || to < 0) return items; const [item] = next.splice(from, 1); next.splice(Math.min(to, next.length), 0, item); return next; });\n    }\n    setDragged(null); setSaved(false);\n  };
   const current = blocks.find((block) => block.id === selected);
   const filtered = useMemo(() => library.map(group => ({ ...group, items: group.items.filter(item => item.name.toLowerCase().includes(search.toLowerCase())) })).filter(group => group.items.length), [search]);
 
@@ -103,7 +103,7 @@ export default function App() {
     <div className={`app-shell ${preview ? 'preview-mode' : ''}`}>
       <header className="topbar">
         <div className="brand"><div className="brand-mark">m</div><span>mavlo</span><span className="studio-label">STUDIO</span></div>
-        <div className="project-title"><span className="status-dot"/><span>{pageName} website</span><ChevronDown size={14}/><span className="save-status">{saved ? 'All changes saved' : 'Unsaved changes'}</span></div>
+        <div className="project-title"><span className="status-dot"/><span>{pageName} website</span><ChevronDown size={14}/><span className="save-status">{saved ? 'Saved on this device' : 'Saving…'}</span></div>
         <div className="top-actions">
           <button className="icon-button" title="Undo"><Undo2 size={17}/></button>
           <button className="icon-button" title="Redo"><Redo2 size={17}/></button>
@@ -119,15 +119,15 @@ export default function App() {
           {activeTab === 'Elements' ? <>
             <div className="panel-heading"><div><h2>Add elements</h2><p>Pick a piece to add to your page.</p></div><span className="tiny-spark"><Sparkles size={15}/></span></div>
             <label className="search-box"><Search size={15}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Find an element..."/><kbd>/</kbd></label>
-            <div className="element-groups">{filtered.map(group => <div className="element-group" key={group.group}><h3>{group.group}</h3><div className="element-grid">{group.items.map(item => <button className="element-card" key={item.type} onClick={() => addBlock(item.type)}><span className="element-icon"><item.icon size={19}/></span><span>{item.name}</span></button>)}</div></div>)}</div>
+            <div className="element-groups">{filtered.map(group => <div className="element-group" key={group.group}><h3>{group.group}</h3><div className="element-grid">{group.items.map(item => <button className="element-card" key={item.type} draggable onDragStart={(event) => handleLibraryDragStart(event, item.type)} onDragEnd={() => setDragged(null)} onClick={() => addBlock(item.type)}><span className="element-icon"><item.icon size={19}/></span><span>{item.name}</span></button>)}</div></div>)}</div>
             <div className="tip-card"><div className="tip-icon"><Sparkles size={15}/></div><div><strong>Keep it simple</strong><p>Add a few pieces, then arrange them into your own website.</p></div></div>
           </> : <div className="pages-panel"><div className="panel-heading"><div><h2>Your pages</h2><p>Organise your website.</p></div></div><button className="page-row active"><Globe2 size={16}/><span>{pageName}</span><span className="page-dot"/></button><button className="add-page" onClick={() => alert('Multiple pages are coming soon.')}><Plus size={15}/> Add a page</button></div>}
         </aside>}
 
         <main className="canvas-area" onClick={() => setSelected(null)}>
           <div className="canvas-toolbar"><div className="breadcrumb"><span>My website</span><ChevronRight size={13}/><strong>{pageName}</strong></div><div className="canvas-tools"><button className={device === 'desktop' ? 'chosen' : ''} onClick={(e) => {e.stopPropagation();setDevice('desktop')}} title="Desktop"><Monitor size={16}/></button><button className={device === 'mobile' ? 'chosen' : ''} onClick={(e) => {e.stopPropagation();setDevice('mobile')}} title="Mobile"><Smartphone size={16}/></button><span className="zoom-label">{device === 'desktop' ? '100%' : 'Mobile'}</span></div></div>
-          <div className="page-stage"><div className={`website-page ${device === 'mobile' ? 'mobile-page' : ''}`} onClick={e => e.stopPropagation()}>
-            {blocks.length === 0 ? <div className="empty-page"><div className="empty-icon"><LayoutTemplate size={25}/></div><h2>Your page is a blank canvas.</h2><p>Add an element from the left to get started.</p><button onClick={() => addBlock('hero')}><Plus size={15}/> Add your first element</button></div> : blocks.map(block => <Block key={block.id} block={block} selected={selected === block.id} onSelect={() => !preview && setSelected(block.id)} onEdit={editBlock} preview={preview}/>)}
+          <div className="page-stage" onDragOver={event => { event.preventDefault(); event.dataTransfer.dropEffect = dragged?.kind === 'move' ? 'move' : 'copy'; }} onDrop={event => { event.preventDefault(); handleDrop(null); }}><div className={`website-page ${device === 'mobile' ? 'mobile-page' : ''}`} onClick={e => e.stopPropagation()}>
+            {blocks.length === 0 ? <div className="empty-page"><div className="empty-icon"><LayoutTemplate size={25}/></div><h2>Your page is a blank canvas.</h2><p>Add an element from the left to get started.</p><button onClick={() => addBlock('hero')}><Plus size={15}/> Add your first element</button></div> : blocks.map(block => <Block key={block.id} block={block} selected={selected === block.id} onSelect={() => !preview && setSelected(block.id)} onEdit={editBlock} preview={preview} onDragStart={handleBlockDragStart} onDrop={handleDrop}/>)}
             {!preview && <button className="add-section" onClick={() => addBlock('hero')}><Plus size={15}/> Add section</button>}
           </div></div>
           <div className="canvas-footer"><span><span className="footer-dot"/> Your site is private until you publish it.</span><span>Made with <b>mavlo</b></span></div>
