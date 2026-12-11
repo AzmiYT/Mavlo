@@ -117,18 +117,6 @@ export default function App() {
   const [search, setSearch] = useState('');
   const [preview, setPreview] = useState(false);
   const [device, setDevice] = useState('desktop');
-  const [pageName, setPageName] = useState(() => { try { const saved = localStorage.getItem('mavlo-project-v1'); if (saved) return JSON.parse(saved).pageName || 'Home'; } catch {} return 'Home'; });
-  const [saved, setSaved] = useState(true);
-  const [dragged, setDragged] = useState(null);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('mavlo-project-v1', JSON.stringify({ blocks, pageName, updatedAt: Date.now() }));
-      setSaved(true);
-    } catch {
-      setSaved(false);
-    }
-  }, [blocks, pageName]);
 
   const handleLibraryDragStart = (event, type) => {
     setDragged({ kind: 'new', type });
