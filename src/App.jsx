@@ -101,6 +101,9 @@ export default function App() {
     setPages(items => items.map(page => page.id === activePage?.id ? { ...page, name } : page));
   };
   const [saved, setSaved] = useState(true);
+  const [history,setHistory] = useState([]);
+  const [historyIndex,setHistoryIndex] = useState(0);
+  const historyReady = useRef(false);
   const [projectName, setProjectName] = useState(() => localStorage.getItem('mavlo-project-name') || 'My website');
   const [renamingProject, setRenamingProject] = useState(false);
   const importInput = useRef(null);
@@ -121,6 +124,13 @@ export default function App() {
   const [preview, setPreview] = useState(false);
   const [device, setDevice] = useState('desktop');
 
+  useEffect(() => {
+    if (!historyReady.current) { historyReady.current=true; setHistory([JSON.stringify(pages)]); return; }
+    const snap=JSON.stringify(pages);
+    setHistory(items => { const next=[...items.slice(0,historyIndex+1),snap].slice(-50); setHistoryIndex(next.length-1); return next; });
+  }, [pages]);
+  const undo = () => { if(historyIndex>0){const i=historyIndex-1;setPages(JSON.parse(history[i]));setHistoryIndex(i);setSelected(null);} };
+  const redo = () => { if(historyIndex<history.length-1){const i=historyIndex+1;setPages(JSON.parse(history[i]));setHistoryIndex(i);setSelected(null);} };
   const handleLibraryDragStart = (event, type) => {
     setDragged({ kind: 'new', type });
     event.dataTransfer.effectAllowed = 'copy';
@@ -191,8 +201,8 @@ export default function App() {
         <div className="brand"><div className="brand-mark">m</div><span>mavlo</span><span className="studio-label">STUDIO</span></div>
         <div className="project-title"><span className="status-dot"/>{renamingProject ? <input className="project-name-input" value={projectName} autoFocus onChange={e=>setProjectName(e.target.value)} onBlur={()=>setRenamingProject(false)} onKeyDown={e=>{if(e.key==="Enter")setRenamingProject(false)}}/> : <button className="project-name-button" onClick={()=>setRenamingProject(true)}>{projectName}<ChevronDown size={14}/></button>}<span className="save-status">{saved ? 'Saved on this device' : 'Saving…'}</span></div>
         <div className="top-actions">
-          <button className="icon-button" title="Undo"><Undo2 size={17}/></button>
-          <button className="icon-button" title="Redo"><Redo2 size={17}/></button>
+          <button className="icon-button" title="Undo (Ctrl+Z)" onClick={undo} disabled={historyIndex===0}><Undo2 size={17}/></button>
+          <button className="icon-button" title="Redo (Ctrl+Y)" onClick={redo} disabled={historyIndex>=history.length-1}><Redo2 size={17}/></button>
           <span className="top-divider"/>
           <button className="preview-button" onClick={() => setPreview(!preview)}><Eye size={16}/>{preview ? 'Back to editor' : 'Preview'}</button>
           <button className="publish-button" onClick={() => alert('Publishing will be added in a future Mavlo update.') }><Globe2 size={15}/> Publish <ChevronDown size={13}/></button>
