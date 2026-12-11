@@ -4,7 +4,7 @@ import {
   CircleHelp, Columns2, Eye, FilePlus2, Globe2, Heading1, Image,
   LayoutTemplate, Link2, List, Menu, Monitor, MousePointer2, Plus,
   Redo2, Search, Settings2, Smartphone, Sparkles, Square, Trash2,
-  Type, Undo2, X, Box as BoxIcon, Circle, Upload
+  Type, Undo2, X, Box as BoxIcon, Circle, Upload, Copy
 } from 'lucide-react';
 
 const library = [
@@ -59,6 +59,8 @@ const makeBlock = (type) => {
   return { ...base, ...(defaults[type] || {}) };
 };
 
+const safeUrl = (url, fallback = '#') => /^(https?:|mailto:|tel:|#|\/)/i.test(String(url || '').trim()) ? String(url).trim() : fallback;
+
 function Block({ block, selected, onSelect, onEdit, preview, onDragStart, onDrop }) {
   const common = { draggable: !preview && block.type !== 'textBox', onDragStart: (event) => onDragStart(event, block.id), onDragOver: (event) => event.preventDefault(), onDrop: (event) => { event.preventDefault(); event.stopPropagation(); onDrop(block.id); }, className: `site-block block-${block.type} motion-${block.animation || 'none'} ${selected && !preview ? 'is-selected' : ''}`, style: { color: block.color || undefined, backgroundColor: block.backgroundColor || undefined, textAlign: block.textAlign || undefined }, onClick: (event) => { event.stopPropagation(); onSelect(); } };
   const action = (key, value) => onEdit(block.id, key, value);
@@ -66,7 +68,7 @@ function Block({ block, selected, onSelect, onEdit, preview, onDragStart, onDrop
     <section {...common}>
       {!preview && selected && <span className="selected-tag"> {block.type} </span>}
       {block.type === 'header' && <div className="simple-header"><strong>{block.title}</strong><span>{block.text}</span></div>}
-      {block.type === 'textBox' && <div className="free-text-box" style={{left:block.x ?? 120,top:block.y ?? 150,width:block.width ?? 320}} onPointerDown={e=>{if(preview)return;e.stopPropagation();const el=e.currentTarget;const sx=e.clientX,sy=e.clientY,ox=block.x??120,oy=block.y??150;el.setPointerCapture(e.pointerId);const move=ev=>{action('x',Math.max(0,ox+ev.clientX-sx));action('y',Math.max(0,oy+ev.clientY-sy));};const up=()=>{el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',up);};el.addEventListener('pointermove',move);el.addEventListener('pointerup',up,{once:true});}}><span>{block.title}</span></div>}
+      {block.type === 'textBox' && <div className="free-text-box" style={{left:block.x ?? 120,top:block.y ?? 150,width:block.width ?? 320}} onPointerDown={e=>{if(preview)return;e.stopPropagation();const el=e.currentTarget;const sx=e.clientX,sy=e.clientY,ox=block.x??120,oy=block.y??150;el.setPointerCapture(e.pointerId);const move=ev=>{onEdit(block.id,{x:Math.max(0,ox+ev.clientX-sx),y:Math.max(0,oy+ev.clientY-sy)});};const up=()=>{el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',up);};el.addEventListener('pointermove',move);el.addEventListener('pointerup',up,{once:true});}}><span>{block.title}</span></div>}
       {block.type === 'navbar' && <div className="mock-nav"><strong>{block.title}</strong><span>{block.text}</span><button className="nav-menu"><Menu size={17}/></button></div>}
       {block.type === 'hero' && <div className="hero-content"><span className="eyebrow">A LITTLE INTRODUCTION</span><h1>{block.title}</h1><p>{block.text}</p><button className="primary-cta">{block.button}</button><div className="hero-orb" /></div>}
       {block.type === 'columns' && <div className="columns-content"><div><span className="eyebrow">MADE TO FIT</span><h2>{block.title}</h2><p>{block.text}</p></div><div className="column-art"><Sparkles size={34}/><span>Good ideas<br/>start here.</span></div></div>}
@@ -76,8 +78,8 @@ function Block({ block, selected, onSelect, onEdit, preview, onDragStart, onDrop
       {block.type === 'image' && <div className="image-element" style={{width:block.width||520,height:block.height||280}}>{block.imageUrl ? <img src={block.imageUrl} alt={block.title||'Website image'} style={{objectFit:block.imageFit||'cover'}}/> : <div className="image-placeholder"><Image size={25}/><span>{block.title || 'Upload an image'}</span></div>}</div>}
       {block.type === 'container' && <div className="free-container" style={{width:block.width||520,minHeight:block.height||220,borderRadius:block.radius??14}}>{block.title && <span>{block.title}</span>}</div>}
       {block.type === 'shape' && <div className="shape-element" style={{width:block.width||180,height:block.height||110,borderRadius:block.shape==='circle'?'50%':(block.radius??16)}}/>}
-      {block.type === 'button' && <div className="button-wrap"><a className="primary-cta" href={preview ? (block.href||'#') : undefined} onClick={e=>{if(!preview)e.preventDefault();}}>{block.title}</a></div>}
-      {block.type === 'link' && <div className="link-wrap"><a href={preview ? (block.href||'#') : undefined} onClick={e=>{if(!preview)e.preventDefault();}}>{block.title} <span>↗</span></a></div>}
+      {block.type === 'button' && <div className="button-wrap"><a className="primary-cta" href={preview ? safeUrl(block.href) : undefined} onClick={e=>{if(!preview)e.preventDefault();}}>{block.title}</a></div>}
+      {block.type === 'link' && <div className="link-wrap"><a href={preview ? safeUrl(block.href) : undefined} onClick={e=>{if(!preview)e.preventDefault();}}>{block.title} <span>↗</span></a></div>}
       {block.type === 'list' && <div className="list-content"><h3>{block.title}</h3><ul>{block.text.split('\n').map((item, i) => <li key={i}>{item}</li>)}</ul></div>}
       {block.type === 'cards' && <div className="cards-content"><h2>{block.title}</h2><div className="cards-grid">{(block.text || '').split('\n').filter(Boolean).map((item,i)=><article className="feature-card" key={i}><span className="feature-card-icon"><Sparkles size={18}/></span><h3>{item}</h3><p>Describe this feature and why it matters to your visitors.</p></article>)}</div></div>}
       {block.type === 'testimonial' && <div className="testimonial-content"><span className="eyebrow">KIND WORDS</span><blockquote>{block.title}</blockquote><p>{block.text}</p></div>}
@@ -128,6 +130,7 @@ export default function App() {
     setPages(items => items.map(page => page.id === activePage?.id ? { ...page, name } : page));
   };
   const [saved, setSaved] = useState(true);
+  const [storageFull, setStorageFull] = useState(false);
   const [history,setHistory] = useState([]);
   const [historyIndex,setHistoryIndex] = useState(0);
   const historyReady = useRef(false);
@@ -139,13 +142,15 @@ export default function App() {
   const [projectLibrary, setProjectLibrary] = useState(() => { try { return JSON.parse(localStorage.getItem('mavlo-project-library') || '[]'); } catch { return []; } });
   
   const [dragged, setDragged] = useState(null);
+  useEffect(() => { try { localStorage.setItem('mavlo-project-name', projectName); } catch {} }, [projectName]);
 
   useEffect(() => {
     try {
       localStorage.setItem('mavlo-project-v1', JSON.stringify({ pages, activePageId: activePage?.id, updatedAt: Date.now() }));
       setSaved(true);
+      setStorageFull(false);
     } catch {
-      setSaved(false);
+      setStorageFull(true);
     }
   }, [pages, activePage?.id]);
 
@@ -157,22 +162,28 @@ export default function App() {
   const pageWidth = activePage?.width || 1160;
   const setPageWidth = width => setPages(items => items.map(page => page.id === activePage?.id ? {...page,width:width==='100%'?'100%':Number(width)} : page));
 
+  const skipHistory = useRef(false);
   useEffect(() => {
     if (!historyReady.current) { historyReady.current=true; setHistory([JSON.stringify(pages)]); return; }
-    const snap=JSON.stringify(pages);
-    setHistory(items => { const next=[...items.slice(0,historyIndex+1),snap].slice(-50); setHistoryIndex(next.length-1); return next; });
+    if (skipHistory.current) { skipHistory.current=false; return; }
+    const timer = setTimeout(() => {
+      const snap=JSON.stringify(pages);
+      setHistory(items => { const next=[...items.slice(0,historyIndex+1),snap].slice(-50); setHistoryIndex(next.length-1); return next; });
+    }, 400);
+    return () => clearTimeout(timer);
   }, [pages]);
-  const undo = () => { if(historyIndex>0){const i=historyIndex-1;setPages(JSON.parse(history[i]));setHistoryIndex(i);setSelected(null);} };
-  const redo = () => { if(historyIndex<history.length-1){const i=historyIndex+1;setPages(JSON.parse(history[i]));setHistoryIndex(i);setSelected(null);} };
+  const undo = () => { if(historyIndex>0){const i=historyIndex-1;skipHistory.current=true;setPages(JSON.parse(history[i]));setHistoryIndex(i);setSelected(null);} };
+  const redo = () => { if(historyIndex<history.length-1){const i=historyIndex+1;skipHistory.current=true;setPages(JSON.parse(history[i]));setHistoryIndex(i);setSelected(null);} };
 
-  useEffect(() => { localStorage.setItem('mavlo-project-library', JSON.stringify(projectLibrary)); }, [projectLibrary]);
+  useEffect(() => { try { localStorage.setItem('mavlo-project-library', JSON.stringify(projectLibrary)); } catch { setStorageFull(true); } }, [projectLibrary]);
   const saveToProjectLibrary = () => { const record = { id: crypto.randomUUID(), name: projectName, pages, activePageId, updatedAt: Date.now() }; setProjectLibrary(items => [record, ...items.filter(item => item.name !== projectName)]); setSaved(true); };
   const openSavedProject = project => { setPages(project.pages); setActivePageId(project.activePageId || project.pages[0]?.id); setProjectName(project.name); setSelected(null); setShowProjects(false); };
   const createNewProject = () => { const page = { id: crypto.randomUUID(), name: 'Home', blocks: [makeBlock('navbar'), makeBlock('hero'), makeBlock('columns'), makeBlock('footer')] }; setPages([page]); setActivePageId(page.id); setProjectName('Untitled website'); setSelected(null); setPreview(false); setShowProjects(false); };
   const deleteSavedProject = id => setProjectLibrary(items => items.filter(item => item.id !== id));
   const exportWebsite = () => {
     const esc = value => String(value ?? '').replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
-    const parts = blocks.map(b => {
+    const styleOf = b => [b.color && 'color:'+esc(b.color), b.backgroundColor && 'background:'+esc(b.backgroundColor), b.textAlign && 'text-align:'+esc(b.textAlign)].filter(Boolean).join(';');
+    const renderBlock = b => {
       if (b.type === 'header') return '<header><strong>'+esc(b.title)+'</strong><nav>'+esc(b.text)+'</nav></header>';
       if (b.type === 'textBox') return '<div style="position:absolute;left:'+Number(b.x||0)+'px;top:'+Number(b.y||0)+'px;width:'+Number(b.width||320)+'px">'+esc(b.title)+'</div>';
       if (b.type === 'image') return b.imageUrl ? '<section><img src="'+esc(b.imageUrl)+'" alt="'+esc(b.title)+'" style="display:block;width:'+Number(b.width||520)+'px;height:'+Number(b.height||280)+'px;object-fit:'+esc(b.imageFit||'cover')+';max-width:100%"></section>' : '<section>'+esc(b.title||'Image')+'</section>';
@@ -190,13 +201,31 @@ export default function App() {
       if (b.type === 'divider') return '<hr style="border:0;border-top:1px solid #ddd;margin:24px 7%">';
       if (b.type === 'spacer') return '<div style="height:72px"></div>';
       if (b.type === 'list') return '<section><h2>'+esc(b.title)+'</h2><ul>'+String(b.text || '').split(String.fromCharCode(10)).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></section>';
-      if (b.type === 'button') return '<section><a class="button">'+esc(b.title)+'</a></section>';
-      if (b.type === 'link') return '<section><a href="#">'+esc(b.title)+'</a></section>';
+      if (b.type === 'button') return '<section><a class="button" href="'+esc(safeUrl(b.href))+'">'+esc(b.title)+'</a></section>';
+      if (b.type === 'link') return '<section><a href="'+esc(safeUrl(b.href))+'">'+esc(b.title)+'</a></section>';
       return '<section class="art">'+esc(b.title || 'Image')+'</section>';
-    }).join('');
+    };
+    const parts = blocks.map(b => '<div style="'+styleOf(b)+'">'+renderBlock(b)+'</div>').join('');
     const html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(projectName)+'</title><style>*{box-sizing:border-box}body{margin:0;font:16px Arial,sans-serif;color:#20232b}header,footer{padding:24px 7%;display:flex;justify-content:space-between;gap:20px;border-bottom:1px solid #eee}section{padding:64px 8%;max-width:1200px;margin:auto}.hero{background:#f4f1ff;min-height:480px;padding-top:90px}.hero h1{font-size:clamp(40px,7vw,76px);max-width:760px}.hero p{font-size:19px;color:#747987}.button{display:inline-block;background:#6557e8;color:white;padding:14px 22px;border-radius:9px;text-decoration:none}.columns{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center}.art{background:#f2efff;border-radius:18px;padding:60px;text-align:center}footer{display:block;background:#fafafa}@media(max-width:650px){.columns{grid-template-columns:1fr}header{display:block}section{padding:42px 7%}}</style></head><body>'+parts+'</body></html>';
     const url = URL.createObjectURL(new Blob([html], {type:'text/html'}));
     const a = document.createElement('a'); a.href=url; a.download=(projectName || 'mavlo-site').replace(/[^a-z0-9-_]+/gi,'-').toLowerCase()+'.html'; a.click(); URL.revokeObjectURL(url);
+  };
+  const projectInput = useRef(null);
+  const exportProjectFile = () => {
+    const url = URL.createObjectURL(new Blob([JSON.stringify({ app: 'mavlo', version: 1, name: projectName, pages, activePageId: activePage?.id })], { type: 'application/json' }));
+    const a = document.createElement('a'); a.href = url; a.download = (projectName || 'mavlo-project').replace(/[^a-z0-9-_]+/gi,'-').toLowerCase()+'.mavlo.json'; a.click(); URL.revokeObjectURL(url);
+  };
+  const importProjectFile = file => {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(String(reader.result));
+        if (data.app !== 'mavlo' || !Array.isArray(data.pages) || !data.pages.length) throw new Error('invalid');
+        setPages(data.pages); setActivePageId(data.activePageId || data.pages[0].id); setProjectName(data.name || 'Imported website'); setSelected(null);
+      } catch { alert('That file is not a valid Mavlo project.'); }
+    };
+    reader.readAsText(file);
   };
   const importWebsite = file => {
     if (!file) return;
@@ -267,7 +296,8 @@ export default function App() {
     setSaved(false);
   };
   const editBlock = (id, key, value) => {
-    setBlocks(items => items.map(block => block.id === id ? { ...block, [key]: value } : block));
+    const patch = typeof key === 'object' ? key : { [key]: value };
+    setBlocks(items => items.map(block => block.id === id ? { ...block, ...patch } : block));
     setSaved(false);
   };
   const moveBlock = (direction) => {
@@ -285,11 +315,21 @@ export default function App() {
     setSaved(false);
   };
 
+  const duplicateBlock = () => {
+    const src = blocks.find(b => b.id === selected);
+    if (!src) return;
+    const copy = { ...src, id: crypto.randomUUID(), ...(src.type === 'textBox' ? { x: (src.x ?? 120) + 24, y: (src.y ?? 150) + 24 } : {}) };
+    setBlocks(items => { const next = [...items]; next.splice(items.findIndex(b => b.id === selected) + 1, 0, copy); return next; });
+    setSelected(copy.id);
+    setSaved(false);
+  };
+
   useEffect(() => {
     const onKeyDown = (event) => {
       const typing = ['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName);
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') { event.preventDefault(); event.shiftKey ? redo() : undo(); }
       else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'y') { event.preventDefault(); redo(); }
+      else if (!typing && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'd' && selected) { event.preventDefault(); duplicateBlock(); }
       else if (!typing && event.key === 'Delete' && selected) { event.preventDefault(); deleteBlock(); }
       else if (!typing && event.key === '/') { event.preventDefault(); document.querySelector('.search-box input')?.focus(); }
     };
@@ -300,7 +340,7 @@ export default function App() {
     <div className={`app-shell ${preview ? 'preview-mode' : ''}`}>
       <header className="topbar">
         <div className="brand"><img className="brand-mark-image" src={import.meta.env.BASE_URL+'mavlo-studio-mark.svg'} alt="Mavlo Studio"/> <span>mavlo</span><span className="studio-label">STUDIO</span></div>
-        <div className="project-title"><span className="status-dot"/>{renamingProject ? <input className="project-name-input" value={projectName} autoFocus onChange={e=>setProjectName(e.target.value)} onBlur={()=>setRenamingProject(false)} onKeyDown={e=>{if(e.key==="Enter")setRenamingProject(false)}}/> : <button className="project-name-button" onClick={()=>setRenamingProject(true)}>{projectName}<ChevronDown size={14}/></button>}<span className="save-status">{saved ? 'Saved on this device' : 'Saving…'}</span></div>
+        <div className="project-title"><span className="status-dot"/>{renamingProject ? <input className="project-name-input" value={projectName} autoFocus onChange={e=>setProjectName(e.target.value)} onBlur={()=>setRenamingProject(false)} onKeyDown={e=>{if(e.key==="Enter")setRenamingProject(false)}}/> : <button className="project-name-button" onClick={()=>setRenamingProject(true)}>{projectName}<ChevronDown size={14}/></button>}<span className="save-status">{storageFull ? 'Not saved: browser storage is full' : saved ? 'Saved on this device' : 'Saving…'}</span></div>
         <div className="top-actions"><button className="preview-button" onClick={()=>{saveToProjectLibrary();setShowProjects(true);}}>Projects</button>
           <button className="icon-button" title="Undo (Ctrl+Z)" onClick={undo} disabled={historyIndex===0}><Undo2 size={17}/></button>
           <button className="icon-button" title="Redo (Ctrl+Y)" onClick={redo} disabled={historyIndex>=history.length-1}><Redo2 size={17}/></button>
@@ -319,7 +359,7 @@ export default function App() {
         {!preview && <aside className="left-panel">
           <div className="panel-tabs"><button className={activeTab === 'Elements' ? 'active' : ''} onClick={() => setActiveTab('Elements')}><Plus size={15}/> Elements</button><button className={activeTab === 'Pages' ? 'active' : ''} onClick={() => setActiveTab('Pages')}><FilePlus2 size={15}/> Pages</button></div>
           {activeTab === 'Elements' ? <>
-            <div className="file-actions"><button onClick={()=>importInput.current?.click()}>Import HTML</button><button onClick={exportWebsite}>Export HTML</button><input ref={importInput} type="file" accept=".html,.htm,text/html" hidden onChange={e=>{importWebsite(e.target.files?.[0]);e.target.value="";}}/></div><div className="panel-heading"><div><h2>Add elements</h2><p>Pick a piece to add to your page.</p></div><span className="tiny-spark"><Sparkles size={15}/></span></div>
+            <div className="file-actions"><button onClick={()=>importInput.current?.click()}>Import HTML</button><button onClick={exportWebsite}>Export HTML</button><button onClick={exportProjectFile}>Save project file</button><button onClick={()=>projectInput.current?.click()}>Open project file</button><input ref={projectInput} type="file" accept=".json,application/json" hidden onChange={e=>{importProjectFile(e.target.files?.[0]);e.target.value="";}}/><input ref={importInput} type="file" accept=".html,.htm,text/html" hidden onChange={e=>{importWebsite(e.target.files?.[0]);e.target.value="";}}/></div><div className="panel-heading"><div><h2>Add elements</h2><p>Pick a piece to add to your page.</p></div><span className="tiny-spark"><Sparkles size={15}/></span></div>
             <label className="search-box"><Search size={15}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Find an element..."/><kbd>/</kbd></label>
             <div className="element-groups">{filtered.map(group => <div className="element-group" key={group.group}><h3>{group.group}</h3><div className="element-grid">{group.items.map(item => <button className="element-card" key={item.type} draggable onDragStart={(event) => handleLibraryDragStart(event, item.type)} onDragEnd={() => setDragged(null)} onClick={() => addBlock(item.type)}><span className="element-icon"><item.icon size={19}/></span><span>{item.name}</span></button>)}</div></div>)}</div>
             <div className="tip-card"><div className="tip-icon"><Sparkles size={15}/></div><div><strong>Keep it simple</strong><p>Add a few pieces, then arrange them into your own website.</p></div></div>
@@ -339,7 +379,7 @@ export default function App() {
           <div className="right-heading"><h2>{current ? 'Edit element' : 'Page settings'}</h2><button className="icon-button" title="Help"><CircleHelp size={17}/></button></div>
           {current ? <div className="properties">
             <div className="selected-summary"><span className="property-icon"><Settings2 size={17}/></span><div><strong>{library.flatMap(g => g.items).find(i => i.type === current.type)?.name || current.type}</strong><small>Selected element</small></div></div>
-            <div className="property-actions"><button onClick={() => moveBlock(-1)} title="Move up"><ArrowUp size={15}/></button><button onClick={() => moveBlock(1)} title="Move down"><ArrowDown size={15}/></button><button className="delete-action" onClick={deleteBlock} title="Delete element"><Trash2 size={15}/></button></div>
+            <div className="property-actions"><button onClick={() => moveBlock(-1)} title="Move up"><ArrowUp size={15}/></button><button onClick={() => moveBlock(1)} title="Move down"><ArrowDown size={15}/></button><button onClick={duplicateBlock} title="Duplicate (Ctrl+D)"><Copy size={15}/></button><button className="delete-action" onClick={deleteBlock} title="Delete element"><Trash2 size={15}/></button></div>
             <div className="property-section"><h3>Content</h3>
               {current.title !== undefined && <label className="field-label">Title<input value={current.title} onChange={e => editBlock(current.id, 'title', e.target.value)}/></label>}
               {current.text !== undefined && <label className="field-label">{current.type === 'navbar' ? 'Navigation links' : 'Text'}<textarea rows={current.type === 'list' ? 4 : 3} value={current.text} onChange={e => editBlock(current.id, 'text', e.target.value)}/></label>}
