@@ -60,7 +60,7 @@ const makeBlock = (type) => {
 };
 
 function Block({ block, selected, onSelect, onEdit, preview, onDragStart, onDrop }) {
-  const common = { draggable: !preview, onDragStart: (event) => onDragStart(event, block.id), onDragOver: (event) => event.preventDefault(), onDrop: (event) => { event.preventDefault(); event.stopPropagation(); onDrop(block.id); }, className: `site-block block-${block.type} ${selected && !preview ? 'is-selected' : ''}`, style: { color: block.color || undefined, backgroundColor: block.backgroundColor || undefined, textAlign: block.textAlign || undefined }, onClick: (event) => { event.stopPropagation(); onSelect(); } };
+  const common = { draggable: !preview, onDragStart: (event) => onDragStart(event, block.id), onDragOver: (event) => event.preventDefault(), onDrop: (event) => { event.preventDefault(); event.stopPropagation(); onDrop(block.id); }, className: `site-block block-${block.type} motion-${block.animation || 'none'} ${selected && !preview ? 'is-selected' : ''}`, style: { color: block.color || undefined, backgroundColor: block.backgroundColor || undefined, textAlign: block.textAlign || undefined }, onClick: (event) => { event.stopPropagation(); onSelect(); } };
   const action = (key, value) => onEdit(block.id, key, value);
   return (
     <section {...common}>
@@ -354,6 +354,7 @@ export default function App() {
               <label className="field-label">Text alignment<select value={current.textAlign || 'left'} onChange={e => editBlock(current.id, 'textAlign', e.target.value)}><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label>
               <button className="reset-style-button" onClick={() => { editBlock(current.id, 'color', ''); editBlock(current.id, 'backgroundColor', ''); editBlock(current.id, 'textAlign', ''); }}>Reset appearance</button>
             </div>
+            <div className="property-section"><h3>Motion</h3><label className="field-label">Entrance animation<select value={current.animation||'none'} onChange={e=>editBlock(current.id,'animation',e.target.value)}><option value="none">None</option><option value="fade">Fade in</option><option value="rise">Rise</option><option value="zoom">Zoom</option><option value="slide">Slide in</option></select></label></div>
             <div className="property-note"><Sparkles size={15}/><span>Changes apply to this element only.</span></div>
           </div> : <div className="page-settings"><div className="settings-preview"><div className="settings-preview-icon"><Globe2 size={21}/></div><strong>{pageName} page</strong><span>Your website page</span></div><label className="field-label">Page name<input value={pageName} onChange={e => {setPageName(e.target.value);setSaved(false)}}/></label><label className="field-label">Page width<select value={pageWidth} onChange={e=>setPageWidth(e.target.value)}><option value="760">760px — Compact</option><option value="960">960px — Standard</option><option value="1160">1160px — Wide</option><option value="1320">1320px — Extra wide</option><option value="1440">1440px — Maximum</option><option value="100%">100% — Fluid</option></select></label><div className="property-note"><MousePointer2 size={15}/><span>Select an element on the page to edit its content and move it around.</span></div></div>}
         </aside>}
