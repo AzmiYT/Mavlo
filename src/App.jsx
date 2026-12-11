@@ -63,16 +63,55 @@ function Block({ block, selected, onSelect, onEdit, preview, onDragStart, onDrop
 }
 
 export default function App() {
-  const [blocks, setBlocks] = useState(() => {
+  const [pages, setPages] = useState(() => {
     try {
       const saved = localStorage.getItem('mavlo-project-v1');
       if (saved) {
         const data = JSON.parse(saved);
-        if (Array.isArray(data.blocks)) return data.blocks;
+        if (Array.isArray(data.pages) && data.pages.length) return data.pages;
+        if (Array.isArray(data.blocks)) {
+          return [{ id: crypto.randomUUID(), name: data.pageName || 'Home', blocks: data.blocks }];
+        }
       }
     } catch {}
-    return [makeBlock('navbar'), makeBlock('hero'), makeBlock('columns'), makeBlock('footer')];
+    return [{
+      id: crypto.randomUUID(),
+      name: 'Home',
+      blocks: [makeBlock('navbar'), makeBlock('hero'), makeBlock('columns'), makeBlock('footer')],
+    }];
   });
+  const [activePageId, setActivePageId] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('mavlo-project-v1') || '{}');
+      if (saved.activePageId) return saved.activePageId;
+      if (Array.isArray(saved.pages) && saved.pages[0]) return saved.pages[0].id;
+    } catch {}
+    return null;
+  });
+  const activePage = pages.find(page => page.id === activePageId) || pages[0];
+  const pageName = activePage?.name || 'Home';
+  const blocks = activePage?.blocks || [];
+  const setBlocks = (updater) => {
+    setPages(items => items.map(page => page.id === activePage?.id
+      ? { ...page, blocks: typeof updater === 'function' ? updater(page.blocks) : updater }
+      : page
+    ));
+  };
+  const setPageName = (name) => {
+    setPages(items => items.map(page => page.id === activePage?.id ? { ...page, name } : page));
+  };
+  const [saved, setSaved] = useState(true);
+  const [dragged, setDragged] = useState(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('mavlo-project-v1', JSON.stringify({ pages, activePageId: activePage?.id, updatedAt: Date.now() }));
+      setSaved(true);
+    } catch {
+      setSaved(false);
+    }
+  }, [pages, activePage?.id]);
+
   const [selected, setSelected] = useState(null);
   const [activeTab, setActiveTab] = useState('Elements');
   const [search, setSearch] = useState('');
@@ -177,7 +216,7 @@ export default function App() {
             <label className="search-box"><Search size={15}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Find an element..."/><kbd>/</kbd></label>
             <div className="element-groups">{filtered.map(group => <div className="element-group" key={group.group}><h3>{group.group}</h3><div className="element-grid">{group.items.map(item => <button className="element-card" key={item.type} draggable onDragStart={(event) => handleLibraryDragStart(event, item.type)} onDragEnd={() => setDragged(null)} onClick={() => addBlock(item.type)}><span className="element-icon"><item.icon size={19}/></span><span>{item.name}</span></button>)}</div></div>)}</div>
             <div className="tip-card"><div className="tip-icon"><Sparkles size={15}/></div><div><strong>Keep it simple</strong><p>Add a few pieces, then arrange them into your own website.</p></div></div>
-          </> : <div className="pages-panel"><div className="panel-heading"><div><h2>Your pages</h2><p>Organise your website.</p></div></div><button className="page-row active"><Globe2 size={16}/><span>{pageName}</span><span className="page-dot"/></button><button className="add-page" onClick={() => alert('Multiple pages are coming soon.')}><Plus size={15}/> Add a page</button></div>}
+          </> : <div className="pages-panel"><div className="panel-heading"><div><h2>Your pages</h2><p>{pages.length} {pages.length === 1 ? 'page' : 'pages'} in this website.</p></div></div>{pages.map(page => <button className={page.id === activePage?.id ? 'page-row active' : 'page-row'} key={page.id} onClick={() => { setActivePageId(page.id); setSelected(null); }}><Globe2 size={16}/><span>{page.name}</span>{page.id === activePage?.id && <span className="page-dot"/>}</button>)}<button className="add-page" onClick={() => { const page = { id: crypto.randomUUID(), name: `Page ${pages.length + 1}`, blocks: [makeBlock('navbar'), makeBlock('hero'), makeBlock('footer')] }; setPages(items => [...items, page]); setActivePageId(page.id); setSelected(null); setSaved(false); }}><Plus size={15}/> Add a page</button></div>}
         </aside>}
 
         <main className="canvas-area" onClick={() => setSelected(null)}>
