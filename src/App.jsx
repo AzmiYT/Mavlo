@@ -743,15 +743,15 @@ const makeBlock = (type) => {
   const defaults = {
     navbar: { title: 'Mavlo Studio', text: 'Home     About     Contact' },
     header: { title: 'Your brand', text: 'Home     About     Contact' },
-    textBox: { title: 'Your text', x: 120, y: 150, width: 320 },
+    textBox: { title: 'Your text', x: 120, y: 150 },
     hero: { title: 'Build something brilliant.', text: 'A beautiful website starts with a few simple pieces.', button: 'Get started' },
     columns: { title: 'Everything in its place', text: 'Combine content into a clean, balanced layout.' },
     footer: { title: 'Made with Mavlo', text: '© 2026 Your website. All rights reserved.' },
     heading: { title: 'A new section' },
     text: { text: 'Add your own text here. Tell visitors what makes your website special.' },
-    image: { title: 'Your image', imageUrl: '', imageFit: 'cover', width: 520, height: 280 },
-    container: { title: 'Container', width: 520, height: 220 },
-    shape: { title: '', shape: 'rectangle', width: 180, height: 110, radius: 16 },
+    image: { title: 'Your image', imageUrl: '', imageFit: 'cover' },
+    container: { title: 'Container' },
+    shape: { title: '', shape: 'rectangle', radius: 16 },
     button: { title: 'Click me' },
     link: { title: 'Learn more' },
     cards: { title: 'Everything you need', text: 'Simple setup\nFlexible tools\nHelpful support' },
@@ -767,8 +767,8 @@ const makeBlock = (type) => {
 
 const safeUrl = (url, fallback = '#') => /^(https?:|mailto:|tel:|#|\/)/i.test(String(url || '').trim()) ? String(url).trim() : fallback;
 
-function Block({ block, selected, onSelect, onEdit, preview, onDragStart, onDrop }) {
-  const common = { draggable: !preview && block.type !== 'textBox', onDragStart: (event) => onDragStart(event, block.id), onDragOver: (event) => event.preventDefault(), onDrop: (event) => { event.preventDefault(); event.stopPropagation(); onDrop(block.id); }, className: `site-block block-${block.type} motion-${block.animation || 'none'} ${selected && !preview ? 'is-selected' : ''}`, style: { color: block.color || undefined, backgroundColor: block.backgroundColor || undefined, textAlign: block.textAlign || undefined, width: block.width ? `${block.width}px` : undefined, height: block.height ? `${block.height}px` : undefined }, onClick: (event) => { event.stopPropagation(); onSelect(); } };
+function Block({ block, selected, onSelect, onEdit, preview, onDragStart, onDrop, dragging }) {
+  const common = { draggable: !preview && block.type !== 'textBox', onDragStart: (event) => onDragStart(event, block.id), onDragOver: (event) => event.preventDefault(), onDrop: (event) => { event.preventDefault(); event.stopPropagation(); onDrop(block.id); }, className: `site-block block-${block.type} motion-${block.animation || 'none'} ${selected && !preview ? 'is-selected' : ''} ${dragging ? 'is-dragging' : ''}`, style: { color: block.color || undefined, backgroundColor: block.backgroundColor || undefined, textAlign: block.textAlign || undefined, width: block.width ? `${block.width}px` : undefined, height: block.height ? `${block.height}px` : undefined, maxWidth: '100%' }, onClick: (event) => { event.stopPropagation(); onSelect(); } };
   const action = (key, value) => onEdit(block.id, key, value);
   return (
     <section {...common}>
@@ -781,9 +781,9 @@ function Block({ block, selected, onSelect, onEdit, preview, onDragStart, onDrop
       {block.type === 'footer' && <div className="footer-content"><strong>{block.title}</strong><span>{block.text}</span></div>}
       {block.type === 'heading' && <h2 className="simple-heading">{block.title}</h2>}
       {block.type === 'text' && <p className="simple-text">{block.text}</p>}
-      {block.type === 'image' && <div className="image-element" style={{width:block.width||520,height:block.height||280}}>{block.imageUrl ? <img src={block.imageUrl} alt={block.title||'Website image'} style={{objectFit:block.imageFit||'cover'}}/> : <div className="image-placeholder"><Image size={25}/><span>{block.title || 'Upload an image'}</span></div>}</div>}
-      {block.type === 'container' && <div className="free-container" style={{width:block.width||520,minHeight:block.height||220,borderRadius:block.radius??14}}>{block.title && <span>{block.title}</span>}</div>}
-      {block.type === 'shape' && <div className="shape-element" style={{width:block.width||180,height:block.height||110,borderRadius:block.shape==='circle'?'50%':(block.radius??16)}}/>}
+      {block.type === 'image' && <div className="image-element" style={{width:block.width ? `${block.width}px` : '100%',height:block.height ? `${block.height}px` : 'auto'}}>{block.imageUrl ? <img src={block.imageUrl} alt={block.title||'Website image'} style={{objectFit:block.imageFit||'cover'}}/> : <div className="image-placeholder"><Image size={25}/><span>{block.title || 'Upload an image'}</span></div>}</div>}
+      {block.type === 'container' && <div className="free-container" style={{width:block.width ? `${block.width}px` : '100%',minHeight:block.height ? `${block.height}px` : 120,borderRadius:block.radius??14}}>{block.title && <span>{block.title}</span>}</div>}
+      {block.type === 'shape' && <div className="shape-element" style={{width:block.width ? `${block.width}px` : '100%',minHeight:block.height ? `${block.height}px` : 120,height:block.height ? `${block.height}px` : undefined,borderRadius:block.shape==='circle'?'50%':(block.radius??16)}}/>}
       {block.type === 'button' && <div className="button-wrap"><a className="primary-cta" href={preview ? safeUrl(block.href) : undefined} onClick={e=>{if(!preview)e.preventDefault();}}>{block.title}</a></div>}
       {block.type === 'link' && <div className="link-wrap"><a href={preview ? safeUrl(block.href) : undefined} onClick={e=>{if(!preview)e.preventDefault();}}>{block.title} <span>↗</span></a></div>}
       {block.type === 'list' && <div className="list-content"><h3>{block.title}</h3><ul>{block.text.split('\n').map((item, i) => <li key={i}>{item}</li>)}</ul></div>}
@@ -1077,7 +1077,7 @@ export default function App() {
           {activeTab === 'Elements' ? <>
             <div className="file-actions"><button onClick={()=>importInput.current?.click()}>Import HTML</button><button onClick={exportWebsite}>Export HTML</button><button onClick={exportProjectFile}>Save project file</button><button onClick={()=>projectInput.current?.click()}>Open project file</button><input ref={projectInput} type="file" accept=".json,application/json" hidden onChange={e=>{importProjectFile(e.target.files?.[0]);e.target.value="";}}/><input ref={importInput} type="file" accept=".html,.htm,text/html" hidden onChange={e=>{importWebsite(e.target.files?.[0]);e.target.value="";}}/></div><div className="panel-heading"><div><h2>Add elements</h2><p>Pick a piece to add to your page.</p></div><span className="tiny-spark"><Sparkles size={15}/></span></div>
             <label className="search-box"><Search size={15}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Find an element..."/><kbd>/</kbd></label>
-            <div className="element-groups">{filtered.map(group => <div className="element-group" key={group.group}><h3>{group.group}</h3><div className="element-grid">{group.items.map(item => <button className="element-card" key={item.type} draggable onDragStart={(event) => handleLibraryDragStart(event, item.type)} onDragEnd={() => setDragged(null)} onClick={() => addBlock(item.type)}><span className="element-icon"><item.icon size={19}/></span><span>{item.name}</span></button>)}</div></div>)}</div>
+            <div className="element-groups">{filtered.map(group => <div className="element-group" key={group.group}><h3>{group.group}</h3><div className="element-grid">{group.items.map(item => <button key={item.type} draggable className={`element-card ${dragged?.kind === 'new' && dragged.type === item.type ? 'is-dragging' : ''}`} onDragStart={(event) => handleLibraryDragStart(event, item.type)} onDragEnd={() => setDragged(null)} onClick={() => addBlock(item.type)}><span className="element-icon"><item.icon size={19}/></span><span>{item.name}</span></button>)}</div></div>)}</div>
             <div className="tip-card"><div className="tip-icon"><Sparkles size={15}/></div><div><strong>Keep it simple</strong><p>Add a few pieces, then arrange them into your own website.</p></div></div>
           </> : <div className="pages-panel"><div className="panel-heading"><div><h2>Your pages</h2><p>{pages.length} {pages.length === 1 ? 'page' : 'pages'} in this website.</p></div></div>{pages.map(page => <button className={page.id === activePage?.id ? 'page-row active' : 'page-row'} key={page.id} onClick={() => { setActivePageId(page.id); setSelected(null); }}><Globe2 size={16}/><span>{page.name}</span>{page.id === activePage?.id && <span className="page-dot"/>}</button>)}<button className="add-page" onClick={() => { const page = { id: crypto.randomUUID(), name: `Page ${pages.length + 1}`, blocks: [makeBlock('navbar'), makeBlock('hero'), makeBlock('footer')] }; setPages(items => [...items, page]); setActivePageId(page.id); setSelected(null); setSaved(false); }}><Plus size={15}/> Add a page</button><button className="add-page" disabled={pages.length < 2} onClick={() => { if (pages.length < 2 || !window.confirm('Delete the page "' + pageName + '"?')) return; const rest = pages.filter(page => page.id !== activePage.id); setPages(rest); setActivePageId(rest[0].id); setSelected(null); }}><Trash2 size={15}/> Delete this page</button></div>}
         </aside>}
@@ -1085,7 +1085,7 @@ export default function App() {
         <main className="canvas-area" onClick={() => setSelected(null)}>
           <div className="canvas-toolbar"><div className="breadcrumb"><span>{projectName}</span><ChevronRight size={13}/><strong>{pageName}</strong></div><div className="canvas-tools"><button className={device === 'desktop' ? 'chosen' : ''} onClick={(e) => {e.stopPropagation();setDevice('desktop')}} title="Desktop"><Monitor size={16}/></button><button className={device === 'mobile' ? 'chosen' : ''} onClick={(e) => {e.stopPropagation();setDevice('mobile')}} title="Mobile"><Smartphone size={16}/></button><span className="zoom-label">{device === 'desktop' ? '100%' : 'Mobile'}</span></div></div>
           <div className={`page-stage ${dragged ? 'is-drop-target' : ''}`} onDragOver={event => { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; }} onDrop={event => { event.preventDefault(); handleDrop(null); }}><div className={`website-page ${device === 'mobile' ? 'mobile-page' : ''}`} style={{width:device==='mobile'?390:'100%'}} onClick={e => e.stopPropagation()}>
-            {blocks.length === 0 ? <div className="empty-page"><div className="empty-icon"><LayoutTemplate size={25}/></div><h2>Your page is a blank canvas.</h2><p>Add an element from the left to get started.</p><button onClick={() => addBlock('hero')}><Plus size={15}/> Add your first element</button></div> : blocks.map(block => <Block key={block.id} block={block} selected={selected === block.id} onSelect={() => !preview && setSelected(block.id)} onEdit={editBlock} preview={preview} onDragStart={handleBlockDragStart} onDrop={handleDrop}/>)}
+            {blocks.length === 0 ? <div className="empty-page"><div className="empty-icon"><LayoutTemplate size={25}/></div><h2>Your page is a blank canvas.</h2><p>Add an element from the left to get started.</p><button onClick={() => addBlock('hero')}><Plus size={15}/> Add your first element</button></div> : blocks.map(block => <Block key={block.id} block={block} selected={selected === block.id} onSelect={() => !preview && setSelected(block.id)} onEdit={editBlock} preview={preview} onDragStart={handleBlockDragStart} onDrop={handleDrop} dragging={dragged?.kind === 'move' && dragged.id === block.id}/>)}
             {!preview && <button className="add-section" onClick={() => addBlock('hero')}><Plus size={15}/> Add section</button>}
           </div></div>
           <div className="canvas-footer"><span><span className="footer-dot"/> Your site is private until you publish it.</span><span>Made with <b>mavlo</b></span></div>
