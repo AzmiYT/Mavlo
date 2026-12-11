@@ -35,3 +35,16 @@
 .content-divider{border:0;border-top:1px solid #e8e8ee;margin:28px 7%}
 .content-spacer{height:72px}
 @media(max-width:760px){.cards-grid{grid-template-columns:1fr}.cards-content,.faq-content{padding:36px 7%}}
+
+
+/* Freeform building blocks */
+.website-page{position:relative;overflow:visible}
+.simple-header{min-height:64px;padding:18px 7%;display:flex;align-items:center;justify-content:space-between;gap:24px;border-bottom:1px solid #ececf1;background:#fff}
+.simple-header strong{font:700 17px Manrope;color:inherit}
+.simple-header span{font-size:12px;color:inherit;white-space:pre-wrap}
+.free-text-box{position:absolute;z-index:3;min-height:34px;padding:7px 9px;border:1px dashed transparent;border-radius:5px;cursor:move;touch-action:none;user-select:none;white-space:pre-wrap;overflow-wrap:anywhere}
+.free-text-box:hover{border-color:#a69cf4;background:#6557e808}
+.block-textBox.is-selected .free-text-box{border:1px solid #7669ee;background:#6557e808;box-shadow:0 3px 14px #6557e81a}
+.block-textBox{position:static!important;min-height:0!important;height:0!important;padding:0!important;margin:0!important;outline:0!important;overflow:visible!important}
+.block-textBox .selected-tag,.block-textBox .block-handle{z-index:5}
+@media(max-width:760px){.simple-header{align-items:flex-start;flex-direction:column;gap:9px}.free-text-box{max-width:calc(100vw - 230px)}}
