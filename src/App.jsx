@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlignLeft, ArrowDown, ArrowUp, Check, ChevronDown, ChevronRight,
   CircleHelp, Columns2, Eye, FilePlus2, Globe2, Heading1, Image,
@@ -101,6 +101,9 @@ export default function App() {
     setPages(items => items.map(page => page.id === activePage?.id ? { ...page, name } : page));
   };
   const [saved, setSaved] = useState(true);
+  const [projectName, setProjectName] = useState(() => localStorage.getItem('mavlo-project-name') || 'My website');
+  const [renamingProject, setRenamingProject] = useState(false);
+  const importInput = useRef(null);
   const [dragged, setDragged] = useState(null);
 
   useEffect(() => {
@@ -186,7 +189,7 @@ export default function App() {
     <div className={`app-shell ${preview ? 'preview-mode' : ''}`}>
       <header className="topbar">
         <div className="brand"><div className="brand-mark">m</div><span>mavlo</span><span className="studio-label">STUDIO</span></div>
-        <div className="project-title"><span className="status-dot"/><span>{pageName} website</span><ChevronDown size={14}/><span className="save-status">{saved ? 'Saved on this device' : 'Saving…'}</span></div>
+        <div className="project-title"><span className="status-dot"/>{renamingProject ? <input className="project-name-input" value={projectName} autoFocus onChange={e=>setProjectName(e.target.value)} onBlur={()=>setRenamingProject(false)} onKeyDown={e=>{if(e.key==="Enter")setRenamingProject(false)}}/> : <button className="project-name-button" onClick={()=>setRenamingProject(true)}>{projectName}<ChevronDown size={14}/></button>}<span className="save-status">{saved ? 'Saved on this device' : 'Saving…'}</span></div>
         <div className="top-actions">
           <button className="icon-button" title="Undo"><Undo2 size={17}/></button>
           <button className="icon-button" title="Redo"><Redo2 size={17}/></button>
@@ -208,7 +211,7 @@ export default function App() {
         </aside>}
 
         <main className="canvas-area" onClick={() => setSelected(null)}>
-          <div className="canvas-toolbar"><div className="breadcrumb"><span>My website</span><ChevronRight size={13}/><strong>{pageName}</strong></div><div className="canvas-tools"><button className={device === 'desktop' ? 'chosen' : ''} onClick={(e) => {e.stopPropagation();setDevice('desktop')}} title="Desktop"><Monitor size={16}/></button><button className={device === 'mobile' ? 'chosen' : ''} onClick={(e) => {e.stopPropagation();setDevice('mobile')}} title="Mobile"><Smartphone size={16}/></button><span className="zoom-label">{device === 'desktop' ? '100%' : 'Mobile'}</span></div></div>
+          <div className="canvas-toolbar"><div className="breadcrumb"><span>{projectName}</span><ChevronRight size={13}/><strong>{pageName}</strong></div><div className="canvas-tools"><button className={device === 'desktop' ? 'chosen' : ''} onClick={(e) => {e.stopPropagation();setDevice('desktop')}} title="Desktop"><Monitor size={16}/></button><button className={device === 'mobile' ? 'chosen' : ''} onClick={(e) => {e.stopPropagation();setDevice('mobile')}} title="Mobile"><Smartphone size={16}/></button><span className="zoom-label">{device === 'desktop' ? '100%' : 'Mobile'}</span></div></div>
           <div className="page-stage" onDragOver={event => { event.preventDefault(); event.dataTransfer.dropEffect = dragged?.kind === 'move' ? 'move' : 'copy'; }} onDrop={event => { event.preventDefault(); handleDrop(null); }}><div className={`website-page ${device === 'mobile' ? 'mobile-page' : ''}`} onClick={e => e.stopPropagation()}>
             {blocks.length === 0 ? <div className="empty-page"><div className="empty-icon"><LayoutTemplate size={25}/></div><h2>Your page is a blank canvas.</h2><p>Add an element from the left to get started.</p><button onClick={() => addBlock('hero')}><Plus size={15}/> Add your first element</button></div> : blocks.map(block => <Block key={block.id} block={block} selected={selected === block.id} onSelect={() => !preview && setSelected(block.id)} onEdit={editBlock} preview={preview} onDragStart={handleBlockDragStart} onDrop={handleDrop}/>)}
             {!preview && <button className="add-section" onClick={() => addBlock('hero')}><Plus size={15}/> Add section</button>}
