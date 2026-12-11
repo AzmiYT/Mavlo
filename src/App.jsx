@@ -1,0 +1,153 @@
+import { useMemo, useState } from 'react';
+import {
+  AlignLeft, ArrowDown, ArrowUp, Check, ChevronDown, ChevronRight,
+  CircleHelp, Columns2, Eye, FilePlus2, Globe2, Heading1, Image,
+  LayoutTemplate, Link2, List, Menu, Monitor, MousePointer2, Plus,
+  Redo2, Search, Settings2, Smartphone, Sparkles, Square, Trash2,
+  Type, Undo2, X
+} from 'lucide-react';
+
+const library = [
+  { group: 'Structure', items: [
+    { type: 'navbar', name: 'Navigation bar', icon: Menu, hint: 'Logo and page links' },
+    { type: 'hero', name: 'Hero section', icon: LayoutTemplate, hint: 'Headline and call to action' },
+    { type: 'columns', name: 'Two columns', icon: Columns2, hint: 'Side-by-side content' },
+    { type: 'footer', name: 'Footer', icon: AlignLeft, hint: 'Bottom section and links' },
+  ]},
+  { group: 'Content', items: [
+    { type: 'heading', name: 'Heading', icon: Heading1, hint: 'A large title' },
+    { type: 'text', name: 'Text', icon: Type, hint: 'A paragraph' },
+    { type: 'image', name: 'Image', icon: Image, hint: 'Image placeholder' },
+    { type: 'button', name: 'Button', icon: Square, hint: 'Clickable call to action' },
+    { type: 'link', name: 'Link', icon: Link2, hint: 'A simple text link' },
+    { type: 'list', name: 'List', icon: List, hint: 'A short list' },
+  ]},
+];
+
+const makeBlock = (type) => {
+  const base = { id: crypto.randomUUID(), type };
+  const defaults = {
+    navbar: { title: 'Mavlo Studio', text: 'Home     About     Contact' },
+    hero: { title: 'Build something brilliant.', text: 'A beautiful website starts with a few simple pieces.', button: 'Get started' },
+    columns: { title: 'Everything in its place', text: 'Combine content into a clean, balanced layout.' },
+    footer: { title: 'Made with Mavlo', text: '© 2026 Your website. All rights reserved.' },
+    heading: { title: 'A new section' },
+    text: { text: 'Add your own text here. Tell visitors what makes your website special.' },
+    image: { title: 'Your image goes here' },
+    button: { title: 'Click me' },
+    link: { title: 'Learn more' },
+    list: { title: 'What you get', text: 'Simple to use\nEasy to share\nMade for everyone' },
+  };
+  return { ...base, ...(defaults[type] || {}) };
+};
+
+function Block({ block, selected, onSelect, onEdit, preview }) {
+  const common = { className: `site-block block-${block.type} ${selected && !preview ? 'is-selected' : ''}`, onClick: (event) => { event.stopPropagation(); onSelect(); } };
+  const action = (key, value) => onEdit(block.id, key, value);
+  return (
+    <section {...common}>
+      {!preview && selected && <span className="selected-tag"> {block.type} </span>}
+      {block.type === 'navbar' && <div className="mock-nav"><strong>{block.title}</strong><span>{block.text}</span><button className="nav-menu"><Menu size={17}/></button></div>}
+      {block.type === 'hero' && <div className="hero-content"><span className="eyebrow">A LITTLE INTRODUCTION</span><h1>{block.title}</h1><p>{block.text}</p><button className="primary-cta">{block.button}</button><div className="hero-orb" /></div>}
+      {block.type === 'columns' && <div className="columns-content"><div><span className="eyebrow">MADE TO FIT</span><h2>{block.title}</h2><p>{block.text}</p></div><div className="column-art"><Sparkles size={34}/><span>Good ideas<br/>start here.</span></div></div>}
+      {block.type === 'footer' && <div className="footer-content"><strong>{block.title}</strong><span>{block.text}</span></div>}
+      {block.type === 'heading' && <h2 className="simple-heading">{block.title}</h2>}
+      {block.type === 'text' && <p className="simple-text">{block.text}</p>}
+      {block.type === 'image' && <div className="image-placeholder"><Image size={25}/><span>{block.title}</span></div>}
+      {block.type === 'button' && <div className="button-wrap"><button className="primary-cta">{block.title}</button></div>}
+      {block.type === 'link' && <div className="link-wrap"><a>{block.title} <span>↗</span></a></div>}
+      {block.type === 'list' && <div className="list-content"><h3>{block.title}</h3><ul>{block.text.split('\n').map((item, i) => <li key={i}>{item}</li>)}</ul></div>}
+      {!preview && selected && <span className="block-handle"><MousePointer2 size={12}/> Selected</span>}
+    </section>
+  );
+}
+
+export default function App() {
+  const [blocks, setBlocks] = useState([makeBlock('navbar'), makeBlock('hero'), makeBlock('columns'), makeBlock('footer')]);
+  const [selected, setSelected] = useState(null);
+  const [activeTab, setActiveTab] = useState('Elements');
+  const [search, setSearch] = useState('');
+  const [preview, setPreview] = useState(false);
+  const [device, setDevice] = useState('desktop');
+  const [pageName, setPageName] = useState('Home');
+  const [saved, setSaved] = useState(true);
+  const current = blocks.find((block) => block.id === selected);
+  const filtered = useMemo(() => library.map(group => ({ ...group, items: group.items.filter(item => item.name.toLowerCase().includes(search.toLowerCase())) })).filter(group => group.items.length), [search]);
+
+  const addBlock = (type) => {
+    const block = makeBlock(type);
+    setBlocks(items => [...items, block]);
+    setSelected(block.id);
+    setSaved(false);
+  };
+  const editBlock = (id, key, value) => {
+    setBlocks(items => items.map(block => block.id === id ? { ...block, [key]: value } : block));
+    setSaved(false);
+  };
+  const moveBlock = (direction) => {
+    const index = blocks.findIndex(block => block.id === selected);
+    const next = index + direction;
+    if (index < 0 || next < 0 || next >= blocks.length) return;
+    const copy = [...blocks];
+    [copy[index], copy[next]] = [copy[next], copy[index]];
+    setBlocks(copy);
+    setSaved(false);
+  };
+  const deleteBlock = () => {
+    setBlocks(items => items.filter(block => block.id !== selected));
+    setSelected(null);
+    setSaved(false);
+  };
+
+  return (
+    <div className={`app-shell ${preview ? 'preview-mode' : ''}`}>
+      <header className="topbar">
+        <div className="brand"><div className="brand-mark">m</div><span>mavlo</span><span className="studio-label">STUDIO</span></div>
+        <div className="project-title"><span className="status-dot"/><span>{pageName} website</span><ChevronDown size={14}/><span className="save-status">{saved ? 'All changes saved' : 'Unsaved changes'}</span></div>
+        <div className="top-actions">
+          <button className="icon-button" title="Undo"><Undo2 size={17}/></button>
+          <button className="icon-button" title="Redo"><Redo2 size={17}/></button>
+          <span className="top-divider"/>
+          <button className="preview-button" onClick={() => setPreview(!preview)}><Eye size={16}/>{preview ? 'Back to editor' : 'Preview'}</button>
+          <button className="publish-button" onClick={() => alert('Publishing will be added in a future Mavlo update.') }><Globe2 size={15}/> Publish <ChevronDown size={13}/></button>
+        </div>
+      </header>
+
+      <div className="workspace">
+        {!preview && <aside className="left-panel">
+          <div className="panel-tabs"><button className={activeTab === 'Elements' ? 'active' : ''} onClick={() => setActiveTab('Elements')}><Plus size={15}/> Elements</button><button className={activeTab === 'Pages' ? 'active' : ''} onClick={() => setActiveTab('Pages')}><FilePlus2 size={15}/> Pages</button></div>
+          {activeTab === 'Elements' ? <>
+            <div className="panel-heading"><div><h2>Add elements</h2><p>Pick a piece to add to your page.</p></div><span className="tiny-spark"><Sparkles size={15}/></span></div>
+            <label className="search-box"><Search size={15}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Find an element..."/><kbd>/</kbd></label>
+            <div className="element-groups">{filtered.map(group => <div className="element-group" key={group.group}><h3>{group.group}</h3><div className="element-grid">{group.items.map(item => <button className="element-card" key={item.type} onClick={() => addBlock(item.type)}><span className="element-icon"><item.icon size={19}/></span><span>{item.name}</span></button>)}</div></div>)}</div>
+            <div className="tip-card"><div className="tip-icon"><Sparkles size={15}/></div><div><strong>Keep it simple</strong><p>Add a few pieces, then arrange them into your own website.</p></div></div>
+          </> : <div className="pages-panel"><div className="panel-heading"><div><h2>Your pages</h2><p>Organise your website.</p></div></div><button className="page-row active"><Globe2 size={16}/><span>{pageName}</span><span className="page-dot"/></button><button className="add-page" onClick={() => alert('Multiple pages are coming soon.')}><Plus size={15}/> Add a page</button></div>}
+        </aside>}
+
+        <main className="canvas-area" onClick={() => setSelected(null)}>
+          <div className="canvas-toolbar"><div className="breadcrumb"><span>My website</span><ChevronRight size={13}/><strong>{pageName}</strong></div><div className="canvas-tools"><button className={device === 'desktop' ? 'chosen' : ''} onClick={(e) => {e.stopPropagation();setDevice('desktop')}} title="Desktop"><Monitor size={16}/></button><button className={device === 'mobile' ? 'chosen' : ''} onClick={(e) => {e.stopPropagation();setDevice('mobile')}} title="Mobile"><Smartphone size={16}/></button><span className="zoom-label">{device === 'desktop' ? '100%' : 'Mobile'}</span></div></div>
+          <div className="page-stage"><div className={`website-page ${device === 'mobile' ? 'mobile-page' : ''}`} onClick={e => e.stopPropagation()}>
+            {blocks.length === 0 ? <div className="empty-page"><div className="empty-icon"><LayoutTemplate size={25}/></div><h2>Your page is a blank canvas.</h2><p>Add an element from the left to get started.</p><button onClick={() => addBlock('hero')}><Plus size={15}/> Add your first element</button></div> : blocks.map(block => <Block key={block.id} block={block} selected={selected === block.id} onSelect={() => !preview && setSelected(block.id)} onEdit={editBlock} preview={preview}/>)}
+            {!preview && <button className="add-section" onClick={() => addBlock('hero')}><Plus size={15}/> Add section</button>}
+          </div></div>
+          <div className="canvas-footer"><span><span className="footer-dot"/> Your site is private until you publish it.</span><span>Made with <b>mavlo</b></span></div>
+        </main>
+
+        {!preview && <aside className="right-panel">
+          <div className="right-heading"><h2>{current ? 'Edit element' : 'Page settings'}</h2><button className="icon-button" title="Help"><CircleHelp size={17}/></button></div>
+          {current ? <div className="properties">
+            <div className="selected-summary"><span className="property-icon"><Settings2 size={17}/></span><div><strong>{library.flatMap(g => g.items).find(i => i.type === current.type)?.name || current.type}</strong><small>Selected element</small></div></div>
+            <div className="property-actions"><button onClick={() => moveBlock(-1)} title="Move up"><ArrowUp size={15}/></button><button onClick={() => moveBlock(1)} title="Move down"><ArrowDown size={15}/></button><button className="delete-action" onClick={deleteBlock} title="Delete element"><Trash2 size={15}/></button></div>
+            <div className="property-section"><h3>Content</h3>
+              {current.title !== undefined && <label className="field-label">Title<input value={current.title} onChange={e => editBlock(current.id, 'title', e.target.value)}/></label>}
+              {current.text !== undefined && <label className="field-label">{current.type === 'navbar' ? 'Navigation links' : 'Text'}<textarea rows={current.type === 'list' ? 4 : 3} value={current.text} onChange={e => editBlock(current.id, 'text', e.target.value)}/></label>}
+              {current.button !== undefined && <label className="field-label">Button label<input value={current.button} onChange={e => editBlock(current.id, 'button', e.target.value)}/></label>}
+            </div>
+            <div className="property-note"><Sparkles size={15}/><span>More styling options are on the way. Mavlo keeps editing simple.</span></div>
+          </div> : <div className="page-settings"><div className="settings-preview"><div className="settings-preview-icon"><Globe2 size={21}/></div><strong>{pageName} page</strong><span>Your website page</span></div><label className="field-label">Page name<input value={pageName} onChange={e => {setPageName(e.target.value);setSaved(false)}}/></label><div className="setting-row"><span><Monitor size={16}/> Page width</span><strong>Standard <ChevronDown size={13}/></strong></div><div className="property-note"><MousePointer2 size={15}/><span>Select an element on the page to edit its content and move it around.</span></div></div>}
+        </aside>}
+      </div>
+      <div className="bottom-hint"><span><kbd>Click</kbd> to select</span><span><kbd>+</kbd> to add elements</span><span>Simple by design <Sparkles size={12}/></span></div>
+    </div>
+  );
+}
