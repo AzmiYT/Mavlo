@@ -63,7 +63,16 @@ function Block({ block, selected, onSelect, onEdit, preview, onDragStart, onDrop
 }
 
 export default function App() {
-  const [blocks, setBlocks] = useState(() => {\n    try { const saved = localStorage.getItem('mavlo-project-v1'); if (saved) { const data = JSON.parse(saved); if (Array.isArray(data.blocks)) return data.blocks; } } catch {}\n    return [makeBlock('navbar'), makeBlock('hero'), makeBlock('columns'), makeBlock('footer')];\n  });
+  const [blocks, setBlocks] = useState(() => {
+    try {
+      const saved = localStorage.getItem('mavlo-project-v1');
+      if (saved) {
+        const data = JSON.parse(saved);
+        if (Array.isArray(data.blocks)) return data.blocks;
+      }
+    } catch {}
+    return [makeBlock('navbar'), makeBlock('hero'), makeBlock('columns'), makeBlock('footer')];
+  });
   const [selected, setSelected] = useState(null);
   const [activeTab, setActiveTab] = useState('Elements');
   const [search, setSearch] = useState('');
