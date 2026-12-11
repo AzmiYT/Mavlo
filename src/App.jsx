@@ -104,6 +104,7 @@ export default function App() {
   const [history,setHistory] = useState([]);
   const [historyIndex,setHistoryIndex] = useState(0);
   const historyReady = useRef(false);
+  const importInput = useRef(null);
   const [projectName, setProjectName] = useState(() => localStorage.getItem('mavlo-project-name') || 'My website');
   const [renamingProject, setRenamingProject] = useState(false);
   const importInput = useRef(null);
@@ -131,6 +132,48 @@ export default function App() {
   }, [pages]);
   const undo = () => { if(historyIndex>0){const i=historyIndex-1;setPages(JSON.parse(history[i]));setHistoryIndex(i);setSelected(null);} };
   const redo = () => { if(historyIndex<history.length-1){const i=historyIndex+1;setPages(JSON.parse(history[i]));setHistoryIndex(i);setSelected(null);} };
+
+  const exportWebsite = () => {
+    const esc = value => String(value ?? '').replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+    const parts = blocks.map(b => {
+      if (b.type === 'navbar') return '<header><strong>'+esc(b.title)+'</strong><nav>'+esc(b.text)+'</nav></header>';
+      if (b.type === 'hero') return '<section class="hero"><h1>'+esc(b.title)+'</h1><p>'+esc(b.text)+'</p><a class="button">'+esc(b.button)+'</a></section>';
+      if (b.type === 'columns') return '<section class="columns"><div><h2>'+esc(b.title)+'</h2><p>'+esc(b.text)+'</p></div><div class="art">Your story starts here.</div></section>';
+      if (b.type === 'footer') return '<footer><strong>'+esc(b.title)+'</strong><p>'+esc(b.text)+'</p></footer>';
+      if (b.type === 'heading') return '<section><h2>'+esc(b.title)+'</h2></section>';
+      if (b.type === 'text') return '<section><p>'+esc(b.text)+'</p></section>';
+      if (b.type === 'list') return '<section><h2>'+esc(b.title)+'</h2><ul>'+String(b.text || '').split(String.fromCharCode(10)).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></section>';
+      if (b.type === 'button') return '<section><a class="button">'+esc(b.title)+'</a></section>';
+      if (b.type === 'link') return '<section><a href="#">'+esc(b.title)+'</a></section>';
+      return '<section class="art">'+esc(b.title || 'Image')+'</section>';
+    }).join('');
+    const html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(projectName)+'</title><style>*{box-sizing:border-box}body{margin:0;font:16px Arial,sans-serif;color:#20232b}header,footer{padding:24px 7%;display:flex;justify-content:space-between;gap:20px;border-bottom:1px solid #eee}section{padding:64px 8%;max-width:1200px;margin:auto}.hero{background:#f4f1ff;min-height:480px;padding-top:90px}.hero h1{font-size:clamp(40px,7vw,76px);max-width:760px}.hero p{font-size:19px;color:#747987}.button{display:inline-block;background:#6557e8;color:white;padding:14px 22px;border-radius:9px;text-decoration:none}.columns{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center}.art{background:#f2efff;border-radius:18px;padding:60px;text-align:center}footer{display:block;background:#fafafa}@media(max-width:650px){.columns{grid-template-columns:1fr}header{display:block}section{padding:42px 7%}}</style></head><body>'+parts+'</body></html>';
+    const url = URL.createObjectURL(new Blob([html], {type:'text/html'}));
+    const a = document.createElement('a'); a.href=url; a.download=(projectName || 'mavlo-site').replace(/[^a-z0-9-_]+/gi,'-').toLowerCase()+'.html'; a.click(); URL.revokeObjectURL(url);
+  };
+  const importWebsite = file => {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const doc = new DOMParser().parseFromString(String(reader.result), 'text/html');
+      const imported = [];
+      doc.body.querySelectorAll('h1,h2,h3,p,a,img,header,footer').forEach(node => {
+        const value = (node.innerText || node.getAttribute('alt') || node.textContent || '').trim();
+        if (!value && node.tagName !== 'IMG') return;
+        if (/^H[1-3]$/.test(node.tagName)) imported.push({...makeBlock('heading'),title:value});
+        else if (node.tagName === 'P') imported.push({...makeBlock('text'),text:value});
+        else if (node.tagName === 'A') imported.push({...makeBlock('link'),title:value});
+        else if (node.tagName === 'IMG') imported.push({...makeBlock('image'),title:node.getAttribute('alt') || 'Imported image'});
+        else if (node.tagName === 'HEADER') imported.push({...makeBlock('navbar'),title:value.slice(0,60)});
+        else if (node.tagName === 'FOOTER') imported.push({...makeBlock('footer'),title:value.slice(0,60)});
+      });
+      if (!imported.length) { alert('No supported text or content elements were found in that HTML file.'); return; }
+      setBlocks(imported); setSelected(null); setSaved(false);
+      alert('Imported '+imported.length+' supported elements. Review the result; original CSS and scripts are not imported.');
+    };
+    reader.readAsText(file);
+  };
+
   const handleLibraryDragStart = (event, type) => {
     setDragged({ kind: 'new', type });
     event.dataTransfer.effectAllowed = 'copy';
@@ -216,7 +259,7 @@ export default function App() {
           <button className="icon-button" title="Redo (Ctrl+Y)" onClick={redo} disabled={historyIndex>=history.length-1}><Redo2 size={17}/></button>
           <span className="top-divider"/>
           <button className="preview-button" onClick={() => setPreview(!preview)}><Eye size={16}/>{preview ? 'Back to editor' : 'Preview'}</button>
-          <button className="publish-button" onClick={() => alert('Publishing will be added in a future Mavlo update.') }><Globe2 size={15}/> Publish <ChevronDown size={13}/></button>
+          <button className="publish-button" onClick={exportWebsite}><Globe2 size={15}/> Export HTML</button>
         </div>
       </header>
 
@@ -224,7 +267,7 @@ export default function App() {
         {!preview && <aside className="left-panel">
           <div className="panel-tabs"><button className={activeTab === 'Elements' ? 'active' : ''} onClick={() => setActiveTab('Elements')}><Plus size={15}/> Elements</button><button className={activeTab === 'Pages' ? 'active' : ''} onClick={() => setActiveTab('Pages')}><FilePlus2 size={15}/> Pages</button></div>
           {activeTab === 'Elements' ? <>
-            <div className="panel-heading"><div><h2>Add elements</h2><p>Pick a piece to add to your page.</p></div><span className="tiny-spark"><Sparkles size={15}/></span></div>
+            <div className="file-actions"><button onClick={()=>importInput.current?.click()}>Import HTML</button><button onClick={exportWebsite}>Export HTML</button><input ref={importInput} type="file" accept=".html,.htm,text/html" hidden onChange={e=>{importWebsite(e.target.files?.[0]);e.target.value="";}}/></div><div className="panel-heading"><div><h2>Add elements</h2><p>Pick a piece to add to your page.</p></div><span className="tiny-spark"><Sparkles size={15}/></span></div>
             <label className="search-box"><Search size={15}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Find an element..."/><kbd>/</kbd></label>
             <div className="element-groups">{filtered.map(group => <div className="element-group" key={group.group}><h3>{group.group}</h3><div className="element-grid">{group.items.map(item => <button className="element-card" key={item.type} draggable onDragStart={(event) => handleLibraryDragStart(event, item.type)} onDragEnd={() => setDragged(null)} onClick={() => addBlock(item.type)}><span className="element-icon"><item.icon size={19}/></span><span>{item.name}</span></button>)}</div></div>)}</div>
             <div className="tip-card"><div className="tip-icon"><Sparkles size={15}/></div><div><strong>Keep it simple</strong><p>Add a few pieces, then arrange them into your own website.</p></div></div>
