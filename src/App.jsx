@@ -107,7 +107,7 @@ export default function App() {
   const importInput = useRef(null);
   const [projectName, setProjectName] = useState(() => localStorage.getItem('mavlo-project-name') || 'My website');
   const [renamingProject, setRenamingProject] = useState(false);
-  const importInput = useRef(null);
+  
   const [dragged, setDragged] = useState(null);
 
   useEffect(() => {
