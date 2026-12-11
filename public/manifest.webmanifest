@@ -2,20 +2,64 @@
   "id": "/Mavlo/",
   "name": "Mavlo — Website Studio",
   "short_name": "Mavlo",
-  "description": "Build and assemble websites with Mavlo.",
+  "description": "Build, arrange and publish websites with Mavlo Studio.",
+  "lang": "en",
+  "dir": "ltr",
   "start_url": "/Mavlo/",
   "scope": "/Mavlo/",
   "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
   "orientation": "any",
   "background_color": "#f7f8fa",
-  "theme_color": "#f7f8fa",
-  "categories": ["productivity", "design", "utilities"],
+  "theme_color": "#6b55e8",
+  "categories": [
+    "productivity",
+    "design",
+    "utilities"
+  ],
+  "prefer_related_applications": false,
   "icons": [
     {
       "src": "/Mavlo/mavlo-icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
+    },
+    {
+      "src": "/Mavlo/mavlo-icon-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
     }
-  ]
+  ],
+  "screenshots": [
+    {
+      "src": "/Mavlo/mavlo-desktop.webp",
+      "sizes": "1280x720",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "Mavlo Studio website editor"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Open Mavlo Studio",
+      "short_name": "Open Studio",
+      "description": "Open the Mavlo website editor.",
+      "url": "/Mavlo/",
+      "icons": [
+        {
+          "src": "/Mavlo/mavlo-icon.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
+    }
+  ],
+  "launch_handler": {
+    "client_mode": "navigate-existing"
+  }
 }
