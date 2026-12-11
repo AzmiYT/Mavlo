@@ -73,3 +73,12 @@
 @keyframes element-enter{from{opacity:.72;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:760px){.left-panel{width:175px}.right-panel{display:none}.page-stage{padding:16px 10px}.width-control{display:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
+.motion-fade{animation:motion-fade .55s ease both}
+.motion-rise{animation:motion-rise .55s cubic-bezier(.2,.75,.25,1) both}
+.motion-zoom{animation:motion-zoom .45s cubic-bezier(.2,.75,.25,1) both}
+.motion-slide{animation:motion-slide .55s cubic-bezier(.2,.75,.25,1) both}
+@keyframes motion-fade{from{opacity:0}to{opacity:1}}
+@keyframes motion-rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
+@keyframes motion-zoom{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
+@keyframes motion-slide{from{opacity:0;transform:translateX(-22px)}to{opacity:1;transform:translateX(0)}}
