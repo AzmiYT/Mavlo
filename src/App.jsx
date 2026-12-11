@@ -10,6 +10,8 @@ import {
 const library = [
   { group: 'Structure', items: [
     { type: 'navbar', name: 'Navigation bar', icon: Menu, hint: 'Logo and page links' },
+    { type: 'header', name: 'Simple header', icon: AlignLeft, hint: 'A clean, blank header' },
+    { type: 'textBox', name: 'Free text', icon: Type, hint: 'Place text anywhere' },
     { type: 'hero', name: 'Hero section', icon: LayoutTemplate, hint: 'Headline and call to action' },
     { type: 'columns', name: 'Two columns', icon: Columns2, hint: 'Side-by-side content' },
     { type: 'footer', name: 'Footer', icon: AlignLeft, hint: 'Bottom section and links' },
@@ -33,6 +35,8 @@ const makeBlock = (type) => {
   const base = { id: crypto.randomUUID(), type };
   const defaults = {
     navbar: { title: 'Mavlo Studio', text: 'Home     About     Contact' },
+    header: { title: 'Your brand', text: 'Home     About     Contact' },
+    textBox: { title: 'Your text', x: 120, y: 150, width: 320 },
     hero: { title: 'Build something brilliant.', text: 'A beautiful website starts with a few simple pieces.', button: 'Get started' },
     columns: { title: 'Everything in its place', text: 'Combine content into a clean, balanced layout.' },
     footer: { title: 'Made with Mavlo', text: '© 2026 Your website. All rights reserved.' },
@@ -57,6 +61,8 @@ function Block({ block, selected, onSelect, onEdit, preview, onDragStart, onDrop
   return (
     <section {...common}>
       {!preview && selected && <span className="selected-tag"> {block.type} </span>}
+      {block.type === 'header' && <div className="simple-header"><strong>{block.title}</strong><span>{block.text}</span></div>}
+      {block.type === 'textBox' && <div className="free-text-box" style={{left:block.x ?? 120,top:block.y ?? 150,width:block.width ?? 320}} onPointerDown={e=>{if(preview)return;e.stopPropagation();const el=e.currentTarget;const sx=e.clientX,sy=e.clientY,ox=block.x??120,oy=block.y??150;el.setPointerCapture(e.pointerId);const move=ev=>{action('x',Math.max(0,ox+ev.clientX-sx));action('y',Math.max(0,oy+ev.clientY-sy));};const up=()=>{el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',up);};el.addEventListener('pointermove',move);el.addEventListener('pointerup',up,{once:true});}}><span>{block.title}</span></div>}
       {block.type === 'navbar' && <div className="mock-nav"><strong>{block.title}</strong><span>{block.text}</span><button className="nav-menu"><Menu size={17}/></button></div>}
       {block.type === 'hero' && <div className="hero-content"><span className="eyebrow">A LITTLE INTRODUCTION</span><h1>{block.title}</h1><p>{block.text}</p><button className="primary-cta">{block.button}</button><div className="hero-orb" /></div>}
       {block.type === 'columns' && <div className="columns-content"><div><span className="eyebrow">MADE TO FIT</span><h2>{block.title}</h2><p>{block.text}</p></div><div className="column-art"><Sparkles size={34}/><span>Good ideas<br/>start here.</span></div></div>}
@@ -158,6 +164,8 @@ export default function App() {
   const exportWebsite = () => {
     const esc = value => String(value ?? '').replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
     const parts = blocks.map(b => {
+      if (b.type === 'header') return '<header><strong>'+esc(b.title)+'</strong><nav>'+esc(b.text)+'</nav></header>';
+      if (b.type === 'textBox') return '<div style="position:absolute;left:'+Number(b.x||0)+'px;top:'+Number(b.y||0)+'px;width:'+Number(b.width||320)+'px">'+esc(b.title)+'</div>';
       if (b.type === 'navbar') return '<header><strong>'+esc(b.title)+'</strong><nav>'+esc(b.text)+'</nav></header>';
       if (b.type === 'hero') return '<section class="hero"><h1>'+esc(b.title)+'</h1><p>'+esc(b.text)+'</p><a class="button">'+esc(b.button)+'</a></section>';
       if (b.type === 'columns') return '<section class="columns"><div><h2>'+esc(b.title)+'</h2><p>'+esc(b.text)+'</p></div><div class="art">Your story starts here.</div></section>';
@@ -324,6 +332,7 @@ export default function App() {
               {current.title !== undefined && <label className="field-label">Title<input value={current.title} onChange={e => editBlock(current.id, 'title', e.target.value)}/></label>}
               {current.text !== undefined && <label className="field-label">{current.type === 'navbar' ? 'Navigation links' : 'Text'}<textarea rows={current.type === 'list' ? 4 : 3} value={current.text} onChange={e => editBlock(current.id, 'text', e.target.value)}/></label>}
               {current.button !== undefined && <label className="field-label">Button label<input value={current.button} onChange={e => editBlock(current.id, 'button', e.target.value)}/></label>}
+              {current.type === 'textBox' && <><label className="field-label">Horizontal position<input type="number" value={current.x ?? 120} onChange={e=>editBlock(current.id,'x',Number(e.target.value))}/></label><label className="field-label">Vertical position<input type="number" value={current.y ?? 150} onChange={e=>editBlock(current.id,'y',Number(e.target.value))}/></label><label className="field-label">Width<input type="number" min="80" value={current.width ?? 320} onChange={e=>editBlock(current.id,'width',Number(e.target.value))}/></label></>}
             </div>
             <div className="property-section"><h3>Appearance</h3>
               <label className="field-label color-field">Text color<input type="color" value={current.color || '#252837'} onChange={e => editBlock(current.id, 'color', e.target.value)}/></label>
