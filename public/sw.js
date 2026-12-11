@@ -5,6 +5,8 @@ const APP_ASSETS = [
   APP_ENTRY.href,
   new URL('./manifest.webmanifest', self.registration.scope).href,
   new URL('./mavlo-icon.svg', self.registration.scope).href,
+  new URL('./mavlo-192.png', self.registration.scope).href,
+  new URL('./mavlo-512.png', self.registration.scope).href,
   new URL('./mavlo-icon-maskable.svg', self.registration.scope).href,
   new URL('./mavlo-desktop.webp', self.registration.scope).href,
 ];
