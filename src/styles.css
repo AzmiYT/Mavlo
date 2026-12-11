@@ -48,3 +48,28 @@
 .block-textBox{position:static!important;min-height:0!important;height:0!important;padding:0!important;margin:0!important;outline:0!important;overflow:visible!important}
 .block-textBox .selected-tag,.block-textBox .block-handle{z-index:5}
 @media(max-width:760px){.simple-header{align-items:flex-start;flex-direction:column;gap:9px}.free-text-box{max-width:calc(100vw - 230px)}}
+
+
+/* Mavlo Studio editor expansion */
+.brand-mark-image{width:40px;height:40px;display:block;object-fit:contain;filter:drop-shadow(0 4px 8px rgba(92,72,220,.16))}
+.brand{gap:10px}
+.left-panel{width:218px}
+.right-panel{width:232px}
+.page-stage{padding:24px 20px 36px}
+.website-page{max-width:none;min-height:720px}
+.width-control{display:flex;align-items:center;gap:6px;font-size:10px;color:#858a97;margin-right:7px}
+.width-control select{border:1px solid #e7e8ef;background:#fff;border-radius:6px;padding:5px 7px;color:#555b68;font-size:10px;max-width:92px}
+.upload-image-button{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:10px;border:1px solid #dcd7ff;border-radius:8px;background:#f7f5ff;color:#6557e8;font-size:11px;font-weight:700;margin:0 0 15px;transition:.18s}
+.upload-image-button:hover{background:#ece9ff;transform:translateY(-1px)}
+.image-element{max-width:100%;margin:24px 7%;overflow:hidden;border-radius:12px;background:#f5f4fa}
+.image-element img{width:100%;height:100%;display:block}
+.image-element .image-placeholder{width:100%;height:100%;margin:0}
+.free-container{max-width:100%;margin:24px 7%;border:1px dashed #bdb5f4;background:#faf9ff;display:flex;align-items:center;justify-content:center;color:#77708e;font-size:12px}
+.shape-element{max-width:100%;margin:24px 7%;background:linear-gradient(135deg,#b9b0ff,#7667e8);box-shadow:0 10px 30px #6557e82b}
+.button-wrap .primary-cta{display:inline-block;text-decoration:none;cursor:pointer}
+.block-button .primary-cta:hover{filter:brightness(.94);transform:translateY(-1px)}
+.site-block{animation:element-enter .24s ease both}
+.element-card:active,.icon-button:active,.preview-button:active,.publish-button:active{transform:scale(.97)}
+@keyframes element-enter{from{opacity:.72;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:760px){.left-panel{width:175px}.right-panel{display:none}.page-stage{padding:16px 10px}.width-control{display:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
