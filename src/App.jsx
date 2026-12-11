@@ -140,41 +140,6 @@ const extraElements = [
     "hint": "Add and customise a sticky container."
   },
   {
-    "type": "kit-scroll-container",
-    "name": "Scroll container",
-    "group": "Structure",
-    "kind": "layout",
-    "hint": "Add and customise a scroll container."
-  },
-  {
-    "type": "kit-divider-line",
-    "name": "Divider line",
-    "group": "Structure",
-    "kind": "layout",
-    "hint": "Add and customise a divider line."
-  },
-  {
-    "type": "kit-vertical-spacer",
-    "name": "Vertical spacer",
-    "group": "Structure",
-    "kind": "layout",
-    "hint": "Add and customise a vertical spacer."
-  },
-  {
-    "type": "kit-horizontal-spacer",
-    "name": "Horizontal spacer",
-    "group": "Structure",
-    "kind": "layout",
-    "hint": "Add and customise a horizontal spacer."
-  },
-  {
-    "type": "kit-overlay-layer",
-    "name": "Overlay layer",
-    "group": "Structure",
-    "kind": "layout",
-    "hint": "Add and customise a overlay layer."
-  },
-  {
     "type": "kit-page-title",
     "name": "Page title",
     "group": "Typography",
@@ -278,41 +243,6 @@ const extraElements = [
     "group": "Typography",
     "kind": "text",
     "hint": "Add and customise a bullet list."
-  },
-  {
-    "type": "kit-description-list",
-    "name": "Description list",
-    "group": "Typography",
-    "kind": "text",
-    "hint": "Add and customise a description list."
-  },
-  {
-    "type": "kit-rich-text-area",
-    "name": "Rich text area",
-    "group": "Typography",
-    "kind": "text",
-    "hint": "Add and customise a rich text area."
-  },
-  {
-    "type": "kit-highlight-text",
-    "name": "Highlight text",
-    "group": "Typography",
-    "kind": "text",
-    "hint": "Add and customise a highlight text."
-  },
-  {
-    "type": "kit-badge",
-    "name": "Badge",
-    "group": "Typography",
-    "kind": "text",
-    "hint": "Add and customise a badge."
-  },
-  {
-    "type": "kit-counter",
-    "name": "Counter",
-    "group": "Typography",
-    "kind": "text",
-    "hint": "Add and customise a counter."
   },
   {
     "type": "kit-primary-button",
@@ -665,34 +595,6 @@ const extraElements = [
     "hint": "Add and customise a login form."
   },
   {
-    "type": "kit-modal-trigger",
-    "name": "Modal trigger",
-    "group": "Interactive",
-    "kind": "interactive",
-    "hint": "Add and customise a modal trigger."
-  },
-  {
-    "type": "kit-tooltip",
-    "name": "Tooltip",
-    "group": "Interactive",
-    "kind": "interactive",
-    "hint": "Add and customise a tooltip."
-  },
-  {
-    "type": "kit-popover",
-    "name": "Popover",
-    "group": "Interactive",
-    "kind": "interactive",
-    "hint": "Add and customise a popover."
-  },
-  {
-    "type": "kit-notification-banner",
-    "name": "Notification banner",
-    "group": "Interactive",
-    "kind": "interactive",
-    "hint": "Add and customise a notification banner."
-  },
-  {
     "type": "kit-basic-card",
     "name": "Basic card",
     "group": "Cards & content",
@@ -733,6 +635,104 @@ const extraElements = [
     "group": "Cards & content",
     "kind": "card",
     "hint": "Add and customise a testimonial card."
+  },
+  {
+    "type": "kit-stat-card",
+    "name": "Stat card",
+    "group": "Cards & content",
+    "kind": "card",
+    "hint": "Add and customise a stat card."
+  },
+  {
+    "type": "kit-team-member-card",
+    "name": "Team member card",
+    "group": "Cards & content",
+    "kind": "card",
+    "hint": "Add and customise a team member card."
+  },
+  {
+    "type": "kit-blog-post-card",
+    "name": "Blog post card",
+    "group": "Cards & content",
+    "kind": "card",
+    "hint": "Add and customise a blog post card."
+  },
+  {
+    "type": "kit-event-card",
+    "name": "Event card",
+    "group": "Cards & content",
+    "kind": "card",
+    "hint": "Add and customise a event card."
+  },
+  {
+    "type": "kit-price-label",
+    "name": "Price label",
+    "group": "Commerce & data",
+    "kind": "data",
+    "hint": "Add and customise a price label."
+  },
+  {
+    "type": "kit-sale-badge",
+    "name": "Sale badge",
+    "group": "Commerce & data",
+    "kind": "data",
+    "hint": "Add and customise a sale badge."
+  },
+  {
+    "type": "kit-product-price",
+    "name": "Product price",
+    "group": "Commerce & data",
+    "kind": "data",
+    "hint": "Add and customise a product price."
+  },
+  {
+    "type": "kit-quantity-selector",
+    "name": "Quantity selector",
+    "group": "Commerce & data",
+    "kind": "data",
+    "hint": "Add and customise a quantity selector."
+  },
+  {
+    "type": "kit-add-to-cart-button",
+    "name": "Add to cart button",
+    "group": "Commerce & data",
+    "kind": "data",
+    "hint": "Add and customise a add to cart button."
+  },
+  {
+    "type": "kit-checkout-button",
+    "name": "Checkout button",
+    "group": "Commerce & data",
+    "kind": "data",
+    "hint": "Add and customise a checkout button."
+  },
+  {
+    "type": "kit-cart-summary",
+    "name": "Cart summary",
+    "group": "Commerce & data",
+    "kind": "data",
+    "hint": "Add and customise a cart summary."
+  },
+  {
+    "type": "kit-order-summary",
+    "name": "Order summary",
+    "group": "Commerce & data",
+    "kind": "data",
+    "hint": "Add and customise a order summary."
+  },
+  {
+    "type": "kit-feature-comparison",
+    "name": "Feature comparison",
+    "group": "Commerce & data",
+    "kind": "data",
+    "hint": "Add and customise a feature comparison."
+  },
+  {
+    "type": "kit-pricing-table",
+    "name": "Pricing table",
+    "group": "Commerce & data",
+    "kind": "data",
+    "hint": "Add and customise a pricing table."
   }
 ];
 const extraLibrary = Object.entries(extraElements.reduce((groups,item)=>{(groups[item.group] ||= []).push({...item,icon:BoxIcon});return groups;},{})).map(([group,items])=>({group,items}));
