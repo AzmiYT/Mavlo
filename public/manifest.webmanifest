@@ -1,0 +1,21 @@
+{
+  "id": "/Mavlo/",
+  "name": "Mavlo — Website Studio",
+  "short_name": "Mavlo",
+  "description": "Build and assemble websites with Mavlo.",
+  "start_url": "/Mavlo/",
+  "scope": "/Mavlo/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f7f8fa",
+  "theme_color": "#f7f8fa",
+  "categories": ["productivity", "design", "utilities"],
+  "icons": [
+    {
+      "src": "/Mavlo/mavlo-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
