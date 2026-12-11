@@ -13,6 +13,8 @@ const library = [
     { type: 'hero', name: 'Hero section', icon: LayoutTemplate, hint: 'Headline and call to action' },
     { type: 'columns', name: 'Two columns', icon: Columns2, hint: 'Side-by-side content' },
     { type: 'footer', name: 'Footer', icon: AlignLeft, hint: 'Bottom section and links' },
+    { type: 'divider', name: 'Divider', icon: Square, hint: 'Separate page sections' },
+    { type: 'spacer', name: 'Spacer', icon: Plus, hint: 'Add breathing room' },
   ]},
   { group: 'Content', items: [
     { type: 'heading', name: 'Heading', icon: Heading1, hint: 'A large title' },
@@ -21,6 +23,9 @@ const library = [
     { type: 'button', name: 'Button', icon: Square, hint: 'Clickable call to action' },
     { type: 'link', name: 'Link', icon: Link2, hint: 'A simple text link' },
     { type: 'list', name: 'List', icon: List, hint: 'A short list' },
+    { type: 'cards', name: 'Card grid', icon: Columns2, hint: 'Three feature cards' },
+    { type: 'testimonial', name: 'Testimonial', icon: Sparkles, hint: 'Customer quote' },
+    { type: 'faq', name: 'FAQ', icon: CircleHelp, hint: 'Question and answer' },
   ]},
 ];
 
@@ -36,6 +41,11 @@ const makeBlock = (type) => {
     image: { title: 'Your image goes here' },
     button: { title: 'Click me' },
     link: { title: 'Learn more' },
+    cards: { title: 'Everything you need', text: 'Simple setup\nFlexible tools\nHelpful support' },
+    testimonial: { title: '“This made launching our website incredibly easy.”', text: 'Alex Morgan · Small business owner' },
+    faq: { title: 'Frequently asked questions', text: 'How does it work?\nAdd your content and publish when ready.\nCan I edit later?\nYes, update your website whenever you need.' },
+    divider: {},
+    spacer: {},
     list: { title: 'What you get', text: 'Simple to use\nEasy to share\nMade for everyone' },
   };
   return { ...base, ...(defaults[type] || {}) };
@@ -57,6 +67,11 @@ function Block({ block, selected, onSelect, onEdit, preview, onDragStart, onDrop
       {block.type === 'button' && <div className="button-wrap"><button className="primary-cta">{block.title}</button></div>}
       {block.type === 'link' && <div className="link-wrap"><a>{block.title} <span>↗</span></a></div>}
       {block.type === 'list' && <div className="list-content"><h3>{block.title}</h3><ul>{block.text.split('\n').map((item, i) => <li key={i}>{item}</li>)}</ul></div>}
+      {block.type === 'cards' && <div className="cards-content"><h2>{block.title}</h2><div className="cards-grid">{(block.text || '').split('\n').filter(Boolean).map((item,i)=><article className="feature-card" key={i}><span className="feature-card-icon"><Sparkles size={18}/></span><h3>{item}</h3><p>Describe this feature and why it matters to your visitors.</p></article>)}</div></div>}
+      {block.type === 'testimonial' && <div className="testimonial-content"><span className="eyebrow">KIND WORDS</span><blockquote>{block.title}</blockquote><p>{block.text}</p></div>}
+      {block.type === 'faq' && <div className="faq-content"><h2>{block.title}</h2>{(block.text || '').split('\n').filter(Boolean).reduce((pairs,item,i,arr)=>i%2===0?[...pairs,{q:item,a:arr[i+1]||'Add an answer in the properties panel.'}]:pairs,[]).map((pair,i)=><article className="faq-item" key={i}><strong>{pair.q}</strong><p>{pair.a}</p></article>)}</div>}
+      {block.type === 'divider' && <hr className="content-divider"/>}
+      {block.type === 'spacer' && <div className="content-spacer"/>}
       {!preview && selected && <span className="block-handle"><MousePointer2 size={12}/> Selected</span>}
     </section>
   );
@@ -149,6 +164,11 @@ export default function App() {
       if (b.type === 'footer') return '<footer><strong>'+esc(b.title)+'</strong><p>'+esc(b.text)+'</p></footer>';
       if (b.type === 'heading') return '<section><h2>'+esc(b.title)+'</h2></section>';
       if (b.type === 'text') return '<section><p>'+esc(b.text)+'</p></section>';
+      if (b.type === 'cards') return '<section><h2>'+esc(b.title)+'</h2><div class="columns">'+String(b.text || '').split(String.fromCharCode(10)).filter(Boolean).map(x=>'<div class="art"><h3>'+esc(x)+'</h3><p>Describe this feature.</p></div>').join('')+'</div></section>';
+      if (b.type === 'testimonial') return '<section class="art"><blockquote>'+esc(b.title)+'</blockquote><p>'+esc(b.text)+'</p></section>';
+      if (b.type === 'faq') return '<section><h2>'+esc(b.title)+'</h2>'+String(b.text || '').split(String.fromCharCode(10)).filter(Boolean).map((x,i)=>i%2===0?'<h3>'+esc(x)+'</h3>':'<p>'+esc(x)+'</p>').join('')+'</section>';
+      if (b.type === 'divider') return '<hr style="border:0;border-top:1px solid #ddd;margin:24px 7%">';
+      if (b.type === 'spacer') return '<div style="height:72px"></div>';
       if (b.type === 'list') return '<section><h2>'+esc(b.title)+'</h2><ul>'+String(b.text || '').split(String.fromCharCode(10)).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></section>';
       if (b.type === 'button') return '<section><a class="button">'+esc(b.title)+'</a></section>';
       if (b.type === 'link') return '<section><a href="#">'+esc(b.title)+'</a></section>';
