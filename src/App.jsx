@@ -107,6 +107,8 @@ export default function App() {
   const importInput = useRef(null);
   const [projectName, setProjectName] = useState(() => localStorage.getItem('mavlo-project-name') || 'My website');
   const [renamingProject, setRenamingProject] = useState(false);
+  const [showProjects, setShowProjects] = useState(false);
+  const [projectLibrary, setProjectLibrary] = useState(() => { try { return JSON.parse(localStorage.getItem('mavlo-project-library') || '[]'); } catch { return []; } });
   
   const [dragged, setDragged] = useState(null);
 
@@ -133,6 +135,11 @@ export default function App() {
   const undo = () => { if(historyIndex>0){const i=historyIndex-1;setPages(JSON.parse(history[i]));setHistoryIndex(i);setSelected(null);} };
   const redo = () => { if(historyIndex<history.length-1){const i=historyIndex+1;setPages(JSON.parse(history[i]));setHistoryIndex(i);setSelected(null);} };
 
+  useEffect(() => { localStorage.setItem('mavlo-project-library', JSON.stringify(projectLibrary)); }, [projectLibrary]);
+  const saveToProjectLibrary = () => { const record = { id: crypto.randomUUID(), name: projectName, pages, activePageId, updatedAt: Date.now() }; setProjectLibrary(items => [record, ...items.filter(item => item.name !== projectName)]); setSaved(true); };
+  const openSavedProject = project => { setPages(project.pages); setActivePageId(project.activePageId || project.pages[0]?.id); setProjectName(project.name); setSelected(null); setShowProjects(false); };
+  const createNewProject = () => { const page = { id: crypto.randomUUID(), name: 'Home', blocks: [makeBlock('navbar'), makeBlock('hero'), makeBlock('columns'), makeBlock('footer')] }; setPages([page]); setActivePageId(page.id); setProjectName('Untitled website'); setSelected(null); setPreview(false); setShowProjects(false); };
+  const deleteSavedProject = id => setProjectLibrary(items => items.filter(item => item.id !== id));
   const exportWebsite = () => {
     const esc = value => String(value ?? '').replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
     const parts = blocks.map(b => {
@@ -254,7 +261,7 @@ export default function App() {
       <header className="topbar">
         <div className="brand"><div className="brand-mark">m</div><span>mavlo</span><span className="studio-label">STUDIO</span></div>
         <div className="project-title"><span className="status-dot"/>{renamingProject ? <input className="project-name-input" value={projectName} autoFocus onChange={e=>setProjectName(e.target.value)} onBlur={()=>setRenamingProject(false)} onKeyDown={e=>{if(e.key==="Enter")setRenamingProject(false)}}/> : <button className="project-name-button" onClick={()=>setRenamingProject(true)}>{projectName}<ChevronDown size={14}/></button>}<span className="save-status">{saved ? 'Saved on this device' : 'Saving…'}</span></div>
-        <div className="top-actions">
+        <div className="top-actions"><button className="preview-button" onClick={()=>{saveToProjectLibrary();setShowProjects(true);}}>Projects</button>
           <button className="icon-button" title="Undo (Ctrl+Z)" onClick={undo} disabled={historyIndex===0}><Undo2 size={17}/></button>
           <button className="icon-button" title="Redo (Ctrl+Y)" onClick={redo} disabled={historyIndex>=history.length-1}><Redo2 size={17}/></button>
           <span className="top-divider"/>
@@ -263,6 +270,11 @@ export default function App() {
         </div>
       </header>
 
+      {showProjects && <div className="projects-backdrop" onClick={()=>setShowProjects(false)}><section className="projects-dialog" onClick={e=>e.stopPropagation()}>
+        <div className="projects-dialog-head"><div><span className="eyebrow">MAVLO WORKSPACE</span><h2>Your websites</h2><p>Save, reopen and organise your website projects on this device.</p></div><button className="icon-button" onClick={()=>setShowProjects(false)}><X size={17}/></button></div>
+        <button className="new-project-card" onClick={createNewProject}><Plus size={20}/><span><strong>Create a new website</strong><small>Start with a fresh page and components.</small></span></button>
+        <div className="saved-project-list">{projectLibrary.length ? projectLibrary.map(project=><article className="saved-project-card" key={project.id}><button className="saved-project-open" onClick={()=>openSavedProject(project)}><span className="saved-project-thumb"><Globe2 size={22}/></span><span><strong>{project.name}</strong><small>{project.pages.length} pages · Updated {new Date(project.updatedAt).toLocaleDateString()}</small></span></button><button className="icon-button" title="Delete saved project" onClick={()=>deleteSavedProject(project.id)}><Trash2 size={15}/></button></article>) : <p className="empty-projects">No saved projects yet. Save this website to add it to your workspace.</p>}</div>
+      </section></div>}
       <div className="workspace">
         {!preview && <aside className="left-panel">
           <div className="panel-tabs"><button className={activeTab === 'Elements' ? 'active' : ''} onClick={() => setActiveTab('Elements')}><Plus size={15}/> Elements</button><button className={activeTab === 'Pages' ? 'active' : ''} onClick={() => setActiveTab('Pages')}><FilePlus2 size={15}/> Pages</button></div>
