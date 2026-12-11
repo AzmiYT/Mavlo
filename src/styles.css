@@ -89,3 +89,41 @@
 button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid #6557e8;outline-offset:2px}
 .save-status,.panel-heading p,.selected-summary small,.settings-preview span,.zoom-label,.canvas-footer{color:#6f7585}
 .field-label{font-size:11px}.field-label input,.field-label textarea,.field-label select{font-size:12px}.element-card{font-size:11px}
+
+/* Mavlo freeform workspace */
+.element-groups{padding-bottom:24px}
+.element-card{cursor:grab;user-select:none;touch-action:pan-y}
+.element-card:active{cursor:grabbing}
+.element-card.is-dragging{opacity:.45;transform:scale(.96);border-color:#8d82f0;background:#f2efff}
+.site-block{cursor:grab;max-width:100%;transition:transform .2s ease,opacity .2s ease,outline-color .16s ease,box-shadow .16s ease}
+.site-block.is-dragging{opacity:.28;transform:scale(.985);outline:2px dashed #7669e8}
+.site-block:active{cursor:grabbing}
+.page-stage.is-drop-target .website-page{outline:2px dashed #a59bf4;outline-offset:5px;box-shadow:0 18px 55px rgba(101,87,232,.12)}
+.page-stage.is-drop-target .website-page:after{content:'Drop to add or place element';position:sticky;bottom:14px;display:block;width:max-content;max-width:calc(100% - 28px);margin:12px auto;padding:9px 14px;border-radius:999px;background:#6557e8;color:#fff;font-size:11px;font-weight:700;box-shadow:0 8px 24px #6557e833;pointer-events:none;animation:drop-prompt .2s ease both}
+@keyframes drop-prompt{from{opacity:0;transform:translateY(7px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+.resize-handle{position:absolute;right:-5px;bottom:-5px;width:13px;height:13px;border:2px solid #fff;border-radius:4px;background:#6557e8;box-shadow:0 1px 5px #29234a55;cursor:nwse-resize;z-index:8;touch-action:none}
+.site-block.is-selected{outline:1px solid #7568ee;outline-offset:0}
+.site-block.is-selected .resize-handle{animation:resize-pulse 1.8s ease-in-out infinite}
+@keyframes resize-pulse{0%,100%{box-shadow:0 0 0 0 #6557e844}50%{box-shadow:0 0 0 5px #6557e800}}
+.kit-element{width:100%;min-height:72px;padding:22px 24px;border:1px dashed #d9d5ef;border-radius:10px;background:#fff;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:12px;overflow:auto}
+.kit-element-label{font:700 13px Manrope;color:inherit}
+.kit-element p{margin:0;color:#73798a;font-size:13px;line-height:1.65}
+.kit-empty-area{width:100%;min-height:90px;border:1px dashed #c9c2f1;border-radius:8px;background:#faf9ff;color:#9a94b6;display:grid;place-items:center;font-size:12px}
+.kit-media-placeholder{width:100%;min-height:150px;border:1px dashed #c9c2f1;border-radius:9px;background:#f8f7ff;color:#948bd4;display:flex;align-items:center;justify-content:center;gap:10px}
+.kit-action{display:inline-flex;align-items:center;justify-content:center;padding:11px 18px;border-radius:8px;background:#6557e8;color:#fff;text-decoration:none;font-size:12px;font-weight:700;transition:transform .18s,filter .18s}
+.kit-action:hover{transform:translateY(-2px);filter:brightness(.96)}
+.kit-control{width:min(100%,420px)}
+.kit-control input:not([type=checkbox]),.kit-control textarea,.kit-control select{width:100%;padding:11px 12px;border:1px solid #dedfea;border-radius:7px;background:#fff;color:#303442;font:inherit}
+.kit-control textarea{min-height:100px;resize:vertical}
+.kit-nav{display:flex;flex-wrap:wrap;gap:22px}
+.kit-nav a{color:#6557e8;text-decoration:none;font-size:12px;font-weight:600}
+.kit-card-body,.kit-data-body{width:100%;padding:20px;border:1px solid #ececf2;border-radius:10px;background:#fafaff}
+.kit-data-body strong{font:800 28px Manrope;color:#6557e8}
+.kit-element.kit-button{background:transparent;border:0;min-height:0;padding:18px 7%}
+.kit-element.kit-text{border:0;background:transparent;padding:18px 7%}
+.kit-element.kit-layout{background:#fbfaff}
+.image-element{width:100%;height:auto;min-height:100px}
+.image-element img{max-width:100%;height:100%;object-fit:cover}
+.free-container{width:100%;min-height:120px}
+.shape-element{width:100%;min-height:120px}
+@media(prefers-reduced-motion:reduce){.page-stage.is-drop-target .website-page:after,.site-block.is-selected .resize-handle{animation:none}}
