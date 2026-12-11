@@ -18,3 +18,20 @@
 .field-label select:focus{border-color:#aaa1f4;box-shadow:0 0 0 3px #6557e80d}
 .reset-style-button{border:1px solid #e8eaf0;background:#fff;color:#777d8a;border-radius:7px;padding:8px 10px;font-size:10px;font-weight:600}
 .reset-style-button:hover{background:#f8f7ff;color:#6557e8;border-color:#d8d2ff}
+
+
+.cards-content,.faq-content{padding:48px 7%}
+.cards-content>h2,.faq-content>h2{font:700 25px Manrope;letter-spacing:-.8px;margin:0 0 24px}
+.cards-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.feature-card{border:1px solid #ececf2;border-radius:13px;padding:20px;background:#fff;min-height:150px}
+.feature-card-icon{width:34px;height:34px;display:grid;place-items:center;border-radius:9px;background:#f1efff;color:#7568e8}
+.feature-card h3{font:700 14px Manrope;margin:15px 0 7px}
+.feature-card p,.faq-item p{font-size:11px;line-height:1.7;color:#858a97;margin:0}
+.testimonial-content{padding:64px 10%;text-align:center;background:#faf9ff}
+.testimonial-content blockquote{font:700 clamp(20px,3vw,30px)/1.4 Manrope;letter-spacing:-.7px;max-width:680px;margin:18px auto}
+.testimonial-content p{font-size:12px;color:#858a97}
+.faq-item{padding:17px 0;border-top:1px solid #ececf2}
+.faq-item strong{font:700 13px Manrope;display:block;margin-bottom:7px}
+.content-divider{border:0;border-top:1px solid #e8e8ee;margin:28px 7%}
+.content-spacer{height:72px}
+@media(max-width:760px){.cards-grid{grid-template-columns:1fr}.cards-content,.faq-content{padding:36px 7%}}
