@@ -128,6 +128,83 @@ app.delete('/api/projects/:id', requireAuth, async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
+
+// Public discovery: only published PUBLIC projects are searchable.
+app.get('/api/search', async (req, res, next) => {
+  try {
+    const query = String(req.query.q || '').trim().slice(0, 80);
+    if (query.length < 2) return res.json({ results: [] });
+    const results = await prisma.project.findMany({
+      where: { visibility: 'PUBLIC', publishedAt: { not: null }, name: { contains: query, mode: 'insensitive' } },
+      select: { id: true, name: true, slug: true, publishedAt: true, updatedAt: true, owner: { select: { username: true } } },
+      orderBy: { publishedAt: 'desc' },
+      take: 30,
+    });
+    res.json({ results });
+  } catch (error) { next(error); }
+});
+
+function requireRole(...roles) {
+  return (req, res, next) => {
+    if (!req.user || !roles.includes(req.user.role)) return res.status(403).json({ error: 'Insufficient permissions.' });
+    next();
+  };
+}
+
+app.post('/api/projects/:id/publish', requireAuth, async (req, res, next) => {
+  try {
+    const slug = String(req.body.slug || '').trim().toLowerCase();
+    if (!/^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])?$/.test(slug)) return res.status(400).json({ error: 'Choose a valid website address.' });
+    const conflict = await prisma.project.findFirst({ where: { slug, NOT: { id: req.params.id } }, select: { id: true } });
+    if (conflict) return res.status(409).json({ error: 'That Mavlo address is already taken.' });
+    const result = await prisma.project.updateMany({
+      where: { id: req.params.id, ownerId: req.user.id },
+      data: { slug, visibility: 'PUBLIC', publishedAt: new Date() },
+    });
+    if (!result.count) return res.status(404).json({ error: 'Project not found.' });
+    const project = await prisma.project.findUnique({ where: { id: req.params.id }, select: { id: true, name: true, slug: true, visibility: true, publishedAt: true } });
+    res.json({ project });
+  } catch (error) { next(error); }
+});
+
+app.get('/api/admin/overview', requireAuth, requireRole('ADMIN', 'OWNER'), async (_req, res, next) => {
+  try {
+    const [users, projects, publicProjects, suspendedUsers] = await Promise.all([
+      prisma.user.count(), prisma.project.count(),
+      prisma.project.count({ where: { visibility: 'PUBLIC', publishedAt: { not: null } } }),
+      prisma.user.count({ where: { suspendedAt: { not: null } } }),
+    ]);
+    res.json({ stats: { users, projects, publicProjects, suspendedUsers } });
+  } catch (error) { next(error); }
+});
+
+app.get('/api/admin/users', requireAuth, requireRole('ADMIN', 'OWNER'), async (req, res, next) => {
+  try {
+    const q = String(req.query.q || '').trim().slice(0, 80);
+    const users = await prisma.user.findMany({
+      where: q ? { OR: [{ username: { contains: q, mode: 'insensitive' } }, { email: { contains: q, mode: 'insensitive' } }] } : {},
+      select: { id: true, username: true, email: true, role: true, suspendedAt: true, createdAt: true, premiumUntil: true },
+      orderBy: { createdAt: 'desc' }, take: 100,
+    });
+    res.json({ users });
+  } catch (error) { next(error); }
+});
+
+app.patch('/api/admin/users/:id', requireAuth, requireRole('OWNER'), async (req, res, next) => {
+  try {
+    const input = z.object({ suspended: z.boolean().optional(), role: z.enum(['USER','MODERATOR','ADMIN']).optional() }).refine(value => Object.keys(value).length > 0).parse(req.body);
+    const target = await prisma.user.findUnique({ where: { id: req.params.id } });
+    if (!target) return res.status(404).json({ error: 'User not found.' });
+    if (target.role === 'OWNER') return res.status(403).json({ error: 'The owner account cannot be modified here.' });
+    const user = await prisma.user.update({
+      where: { id: target.id },
+      data: { ...(input.suspended !== undefined ? { suspendedAt: input.suspended ? new Date() : null } : {}), ...(input.role ? { role: input.role } : {}) },
+      select: { id: true, username: true, email: true, role: true, suspendedAt: true },
+    });
+    res.json({ user });
+  } catch (error) { next(error); }
+});
+
 app.use((error, _req, res, _next) => {
   if (error instanceof z.ZodError) return res.status(400).json({ error: 'Invalid input.', details: error.issues });
   if (error.code === 'P2002') return res.status(409).json({ error: 'That email or username is already in use.' });
