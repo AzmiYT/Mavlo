@@ -3,7 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import bcrypt from 'bcryptjs';
-import jwt from 'jsonwebtoken';
+import jwt from 'jsonwebtoken';\nimport { randomBytes } from 'node:crypto';
 import { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 
@@ -20,7 +20,7 @@ const FRONTEND_ORIGIN = process.env.FRONTEND_ORIGIN || 'http://localhost:5173';
 
 app.disable('x-powered-by');
 app.use(helmet());
-app.use(cors({ origin: FRONTEND_ORIGIN.split(',').map(value => value.trim()), methods: ['GET','POST','PUT','DELETE'], allowedHeaders: ['Content-Type','Authorization'] }));
+app.use(cors({ origin: FRONTEND_ORIGIN.split(',').map(value => value.trim()), methods: ['GET','POST','PUT','PATCH','DELETE','OPTIONS'], allowedHeaders: ['Content-Type','Authorization'] }));
 app.use(express.json({ limit: '1mb' }));
 
 const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 12, standardHeaders: 'draft-7', legacyHeaders: false });
@@ -53,7 +53,7 @@ async function requireAuth(req, res, next) {
     return res.status(401).json({ error: 'Invalid or expired session.' });
   }
 }
-const publicUser = user => ({ id: user.id, email: user.email, username: user.username, role: user.role, premiumUntil: user.premiumUntil });
+const publicUser = user => ({ id: user.id, email: user.email, username: user.username, role: user.role, premiumUntil: user.premiumUntil, noWatermarkUntil: user.noWatermarkUntil });
 
 app.get('/api/health', async (_req, res) => {
   try {
@@ -176,7 +176,7 @@ app.post('/api/projects/:id/publish', requireAuth, async (req, res, next) => {
 
 app.get('/api/admin/overview', requireAuth, requireRole('ADMIN', 'OWNER'), async (_req, res, next) => {
   try {
-    const [users, projects, publicProjects, suspendedUsers] = await Promise.all([
+    const [users, projects, publicProjects, suspendedUsers, premiumUsers, noWatermarkUsers, codes, redemptions] = await Promise.all([
       prisma.user.count(), prisma.project.count(),
       prisma.project.count({ where: { visibility: 'PUBLIC', publishedAt: { not: null } } }),
       prisma.user.count({ where: { suspendedAt: { not: null } } }),
@@ -190,7 +190,7 @@ app.get('/api/admin/users', requireAuth, requireRole('ADMIN', 'OWNER'), async (r
     const q = String(req.query.q || '').trim().slice(0, 80);
     const users = await prisma.user.findMany({
       where: q ? { OR: [{ username: { contains: q, mode: 'insensitive' } }, { email: { contains: q, mode: 'insensitive' } }] } : {},
-      select: { id: true, username: true, email: true, role: true, suspendedAt: true, createdAt: true, premiumUntil: true },
+      select: { id: true, username: true, email: true, role: true, suspendedAt: true, createdAt: true, premiumUntil: true, noWatermarkUntil: true },
       orderBy: { createdAt: 'desc' }, take: 100,
     });
     res.json({ users });
@@ -199,21 +199,96 @@ app.get('/api/admin/users', requireAuth, requireRole('ADMIN', 'OWNER'), async (r
 
 app.patch('/api/admin/users/:id', requireAuth, requireRole('OWNER'), async (req, res, next) => {
   try {
-    const input = z.object({ suspended: z.boolean().optional(), role: z.enum(['USER','MODERATOR','ADMIN']).optional() }).refine(value => Object.keys(value).length > 0).parse(req.body);
+    const input = z.object({ suspended: z.boolean().optional(), role: z.enum(['USER','MODERATOR','ADMIN']).optional(), premiumDays: z.number().int().min(0).max(3650).optional(), noWatermarkDays: z.number().int().min(0).max(3650).optional() }).refine(value => Object.keys(value).length > 0).parse(req.body);
     const target = await prisma.user.findUnique({ where: { id: req.params.id } });
     if (!target) return res.status(404).json({ error: 'User not found.' });
-    if (target.role === 'OWNER') return res.status(403).json({ error: 'The owner account cannot be modified here.' });
+    if (target.role === 'OWNER') return res.status(403).json({ error: 'The owner account cannot be modified here.' });\n    const now = new Date();\n    const addDays = (current, days) => days === undefined ? undefined : days === 0 ? null : new Date(Math.max(now.getTime(), current?.getTime() || 0) + days * 86400000);
     const user = await prisma.user.update({
       where: { id: target.id },
-      data: { ...(input.suspended !== undefined ? { suspendedAt: input.suspended ? new Date() : null } : {}), ...(input.role ? { role: input.role } : {}) },
+      data: { ...(input.suspended !== undefined ? { suspendedAt: input.suspended ? new Date() : null } : {}), ...(input.role ? { role: input.role } : {}), ...(input.premiumDays !== undefined ? { premiumUntil: addDays(target.premiumUntil, input.premiumDays) } : {}), ...(input.noWatermarkDays !== undefined ? { noWatermarkUntil: addDays(target.noWatermarkUntil, input.noWatermarkDays) } : {}) },
       select: { id: true, username: true, email: true, role: true, suspendedAt: true },
     });
     res.json({ user });
   } catch (error) { next(error); }
 });
 
-app.use((error, _req, res, _next) => {
-  if (error instanceof z.ZodError) return res.status(400).json({ error: 'Invalid input.', details: error.issues });
+
+
+// Owner-only premium and reward-code control center.
+app.get('/api/admin/codes', requireAuth, requireRole('OWNER'), async (_req, res, next) => {
+  try {
+    const codes = await prisma.premiumCode.findMany({
+      include: { _count: { select: { redemptions: true } } },
+      orderBy: { createdAt: 'desc' }, take: 200,
+    });
+    res.json({ codes });
+  } catch (error) { next(error); }
+});
+
+app.post('/api/admin/codes', requireAuth, requireRole('OWNER'), async (req, res, next) => {
+  try {
+    const input = z.object({
+      rewardType: z.enum(['PREMIUM_DAYS','NO_WATERMARK_DAYS']),
+      rewardDays: z.number().int().min(1).max(3650),
+      count: z.number().int().min(1).max(50).default(1),
+      maxRedemptions: z.number().int().min(1).max(100000).default(1),
+      expiresAt: z.string().datetime().optional().nullable(),
+    }).parse(req.body);
+    const created = await prisma.$transaction(async tx => {
+      const rows = [];
+      for (let i = 0; i < input.count; i++) {
+        const code = 'MAVLO-' + randomBytes(5).toString('hex').toUpperCase();
+        rows.push(await tx.premiumCode.create({ data: {
+          code, rewardType: input.rewardType, rewardDays: input.rewardDays,
+          maxRedemptions: input.maxRedemptions,
+          expiresAt: input.expiresAt ? new Date(input.expiresAt) : null,
+        }}));
+      }
+      return rows;
+    });
+    res.status(201).json({ codes: created });
+  } catch (error) { next(error); }
+});
+
+app.patch('/api/admin/codes/:id', requireAuth, requireRole('OWNER'), async (req, res, next) => {
+  try {
+    const input = z.object({ disabled: z.boolean() }).parse(req.body);
+    const code = await prisma.premiumCode.update({
+      where: { id: req.params.id },
+      data: { disabledAt: input.disabled ? new Date() : null },
+    });
+    res.json({ code });
+  } catch (error) { next(error); }
+});
+
+app.post('/api/codes/redeem', requireAuth, async (req, res, next) => {
+  try {
+    const { code: rawCode } = z.object({ code: z.string().trim().min(4).max(64) }).parse(req.body);
+    const normalized = rawCode.toUpperCase();
+    const result = await prisma.$transaction(async tx => {
+      const code = await tx.premiumCode.findUnique({ where: { code: normalized } });
+      const now = new Date();
+      if (!code || code.disabledAt || (code.expiresAt && code.expiresAt <= now) || code.redemptionCount >= code.maxRedemptions) {
+        throw Object.assign(new Error('This code is invalid, expired, or has no uses remaining.'), { status: 400 });
+      }
+      const already = await tx.codeRedemption.findUnique({ where: { userId_codeId: { userId: req.user.id, codeId: code.id } } });
+      if (already) throw Object.assign(new Error('You have already redeemed this code.'), { status: 409 });
+      const user = await tx.user.findUnique({ where: { id: req.user.id } });
+      const expiry = code.rewardType === 'PREMIUM_DAYS' ? user.premiumUntil : user.noWatermarkUntil;
+      const nextExpiry = new Date(Math.max(now.getTime(), expiry?.getTime() || 0) + code.rewardDays * 86400000);
+      await tx.codeRedemption.create({ data: { userId: req.user.id, codeId: code.id } });
+      await tx.premiumCode.update({ where: { id: code.id }, data: { redemptionCount: { increment: 1 } } });
+      const updated = await tx.user.update({
+        where: { id: req.user.id },
+        data: code.rewardType === 'PREMIUM_DAYS' ? { premiumUntil: nextExpiry } : { noWatermarkUntil: nextExpiry },
+      });
+      return { rewardType: code.rewardType, rewardDays: code.rewardDays, expiresAt: nextExpiry, user: publicUser(updated) };
+    });
+    res.json({ success: true, ...result });
+  } catch (error) { next(error); }
+});
+\napp.use((error, _req, res, _next) => {
+  if (error.status) return res.status(error.status).json({ error: error.message });\n  if (error instanceof z.ZodError) return res.status(400).json({ error: 'Invalid input.', details: error.issues });
   if (error.code === 'P2002') return res.status(409).json({ error: 'That email or username is already in use.' });
   console.error(error);
   res.status(500).json({ error: 'An unexpected server error occurred.' });
