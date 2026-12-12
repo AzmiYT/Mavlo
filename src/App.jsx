@@ -114,7 +114,7 @@ function Block({ block, selected, onSelect, onEdit, preview, onDragStart, onDrop
         const HtmlTag = tag;
         const childContent = content ? content : undefined;
         const body = voidTags.has(tag) ? undefined : <>{childContent}{children}</>;
-        return <div className="html-canvas-element" style={{position:'relative',minHeight:block.height||(['div','section','main','header','nav','footer','form','article','aside'].includes(tag)?72:28),width:'100%',padding:4,overflow:'visible'}}>
+        return <div className="html-canvas-element" style={{position:'relative',minHeight:0,width:'auto',maxWidth:'100%',minWidth:0,padding:0,boxSizing:'border-box',overflow:'visible'}}>
           {selected && !preview && <span className="html-tag-label">{'<'+tag+'>'}</span>}
           {React.createElement(HtmlTag,{...attrs,style:{...style,...(attrs.style||{})},className:[attrs.className, 'mavlo-imported-element'].filter(Boolean).join(' ')},body)}
         </div>;
