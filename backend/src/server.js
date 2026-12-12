@@ -54,7 +54,7 @@ async function requireAuth(req, res, next) {
     return res.status(401).json({ error: 'Invalid or expired session.' });
   }
 }
-const publicUser = user => ({ id: user.id, email: user.email, username: user.username, role: user.role, premiumUntil: user.premiumUntil, noWatermarkUntil: user.noWatermarkUntil });
+const publicUser = user => ({ id: user.id, email: user.email, username: user.username, role: user.role, premiumUntil: user.premiumUntil, premiumForever: user.premiumForever, noWatermarkUntil: user.noWatermarkUntil });
 
 app.get('/api/health', async (_req, res) => {
   try {
@@ -203,7 +203,7 @@ app.get('/api/admin/users', requireAuth, requireRole('ADMIN', 'OWNER'), async (r
 
 app.patch('/api/admin/users/:id', requireAuth, requireRole('OWNER'), async (req, res, next) => {
   try {
-    const input = z.object({ suspended: z.boolean().optional(), role: z.enum(['USER','MODERATOR','ADMIN']).optional(), premiumDays: z.number().int().min(0).max(3650).optional(), noWatermarkDays: z.number().int().min(0).max(3650).optional() }).refine(value => Object.keys(value).length > 0).parse(req.body);
+    const input = z.object({ suspended: z.boolean().optional(), role: z.enum(['USER','MODERATOR','ADMIN']).optional(), premiumDays: z.number().int().min(0).max(3650).optional(), premiumForever: z.boolean().optional(), noWatermarkDays: z.number().int().min(0).max(3650).optional() }).refine(value => Object.keys(value).length > 0).parse(req.body);
     const target = await prisma.user.findUnique({ where: { id: req.params.id } });
     if (!target) return res.status(404).json({ error: 'User not found.' });
     if (target.role === 'OWNER' && (input.suspended !== undefined || input.role !== undefined)) return res.status(403).json({ error: 'Owner role and suspension cannot be changed here, but owner entitlements can.' });
@@ -211,7 +211,7 @@ app.patch('/api/admin/users/:id', requireAuth, requireRole('OWNER'), async (req,
     const addDays = (current, days) => days === undefined ? undefined : days === 0 ? null : new Date(Math.max(now.getTime(), current?.getTime() || 0) + days * 86400000);
     const user = await prisma.user.update({
       where: { id: target.id },
-      data: { ...(input.suspended !== undefined ? { suspendedAt: input.suspended ? new Date() : null } : {}), ...(input.role ? { role: input.role } : {}), ...(input.premiumDays !== undefined ? { premiumUntil: addDays(target.premiumUntil, input.premiumDays) } : {}), ...(input.noWatermarkDays !== undefined ? { noWatermarkUntil: addDays(target.noWatermarkUntil, input.noWatermarkDays) } : {}) },
+      data: { ...(input.suspended !== undefined ? { suspendedAt: input.suspended ? new Date() : null } : {}), ...(input.role ? { role: input.role } : {}), ...(input.premiumForever !== undefined ? { premiumForever: input.premiumForever, ...(input.premiumForever ? { premiumUntil: null } : {}) } : {}), ...(input.premiumDays !== undefined ? { premiumUntil: addDays(target.premiumUntil, input.premiumDays), premiumForever: false } : {}), ...(input.noWatermarkDays !== undefined ? { noWatermarkUntil: addDays(target.noWatermarkUntil, input.noWatermarkDays) } : {}) },
       select: { id: true, username: true, email: true, role: true, suspendedAt: true },
     });
     res.json({ user });
