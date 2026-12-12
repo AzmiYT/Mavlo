@@ -14,7 +14,7 @@ enum UserRole {
   OWNER
 }
 
-enum ProjectVisibility {
+enum RewardType {\n  PREMIUM_DAYS\n  NO_WATERMARK_DAYS\n}\n\nenum ProjectVisibility {
   PRIVATE
   UNLISTED
   PUBLIC
@@ -47,4 +47,30 @@ model Project {
 
   @@index([ownerId, updatedAt])
   @@index([visibility, publishedAt])
+}
+
+
+model PremiumCode {
+  id               String          @id @default(cuid())
+  code             String          @unique
+  rewardType       RewardType
+  rewardDays       Int
+  maxRedemptions   Int             @default(1)
+  redemptionCount  Int             @default(0)
+  expiresAt        DateTime?
+  disabledAt       DateTime?
+  createdAt        DateTime        @default(now())
+  redemptions      CodeRedemption[]
+}
+
+model CodeRedemption {
+  id         String      @id @default(cuid())
+  userId     String
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeId     String
+  code       PremiumCode @relation(fields: [codeId], references: [id], onDelete: Cascade)
+  redeemedAt DateTime    @default(now())
+
+  @@unique([userId, codeId])
+  @@index([codeId, redeemedAt])
 }
