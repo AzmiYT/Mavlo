@@ -55,7 +55,14 @@ async function requireAuth(req, res, next) {
 }
 const publicUser = user => ({ id: user.id, email: user.email, username: user.username, role: user.role, premiumUntil: user.premiumUntil });
 
-app.get('/api/health', (_req, res) => res.json({ ok: true, service: 'mavlo-api', time: new Date().toISOString() }));
+app.get('/api/health', async (_req, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    res.json({ ok: true, database: 'connected', service: 'mavlo-api', time: new Date().toISOString() });
+  } catch {
+    res.status(503).json({ ok: false, database: 'unavailable', service: 'mavlo-api' });
+  }
+});
 
 app.post('/api/auth/register', authLimiter, async (req, res, next) => {
   try {
