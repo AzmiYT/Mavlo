@@ -38,7 +38,7 @@ model Project {
   ownerId     String
   owner       User              @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   name        String
-  slug        String?
+  slug        String?           @unique
   visibility  ProjectVisibility @default(PRIVATE)
   document    Json
   publishedAt DateTime?
