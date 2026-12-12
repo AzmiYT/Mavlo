@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlignLeft, ArrowDown, ArrowUp, Check, ChevronDown, ChevronRight,
-  CircleHelp, Columns2, Eye, FilePlus2, Globe2, Heading1, Image,
+  CircleHelp, Columns2, Eye, FilePlus2, Globe2, Heading1, Image, Moon, Sun,
   LayoutTemplate, Link2, List, Menu, Monitor, MousePointer2, Plus,
   Redo2, Search, Settings2, ShieldCheck, Smartphone, Sparkles, Square, Trash2,
   Type, Undo2, X, Box as BoxIcon, Circle, Upload, Copy
@@ -201,6 +201,8 @@ export default function App() {
 
   const [selected, setSelected] = useState(null);
   const [showHelp, setShowHelp] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
+  const [colorTheme, setColorTheme] = useState(() => localStorage.getItem('mavlo-color-theme') || 'light');
   const [activeTab, setActiveTab] = useState('Elements');
   const [search, setSearch] = useState('');
   const [preview, setPreview] = useState(false);
@@ -256,6 +258,11 @@ export default function App() {
 
   const pageWidth = activePage?.width || '100%';
   const setPageWidth = width => setPages(items => items.map(page => page.id === activePage?.id ? {...page,width:width==='100%'?'100%':Number(width)} : page));
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = colorTheme;
+    localStorage.setItem('mavlo-color-theme', colorTheme);
+  }, [colorTheme]);
 
   useEffect(() => {
     if (!authToken || !API_BASE) return;
@@ -743,11 +750,11 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   });
   return (
-    <div className={`app-shell ${preview ? 'preview-mode' : ''}`}>
+    <div className={`app-shell ${preview ? 'preview-mode' : ''} ${colorTheme}-theme`}>
       <header className="topbar">
         <div className="brand"><img className="brand-mark-image" src={import.meta.env.BASE_URL+'mavlo-studio-mark.svg'} alt="Mavlo Studio"/> <span>mavlo</span><span className="studio-label">STUDIO</span></div>
         <div className="project-title"><span className="status-dot"/>{renamingProject ? <input className="project-name-input" value={projectName} autoFocus onChange={e=>setProjectName(e.target.value)} onBlur={()=>setRenamingProject(false)} onKeyDown={e=>{if(e.key==="Enter")setRenamingProject(false)}}/> : <button className="project-name-button" onClick={()=>setRenamingProject(true)}>{projectName}<ChevronDown size={14}/></button>}<span className="save-status">{storageFull ? 'Not saved: browser storage is full' : saved ? 'Saved on this device' : 'Saving…'}</span></div>
-        <div className="top-actions"><button className="preview-button account-trigger" onClick={()=>authUser ? signOut() : (setAuthError(''),setShowAuth(true))}>{authUser ? authUser.username + ' · Sign out' : 'Sign in'}</button>{authUser && <button className="preview-button" onClick={openPremium}>Premium</button>}{authUser && <button className="preview-button" onClick={()=>{setRedeemMessage('');setShowRedeem(true);}}>Redeem code</button>}{authUser && ['ADMIN','OWNER'].includes(authUser.role) && <button className="preview-button admin-trigger" onClick={openAdminDashboard}>Admin</button>}<button className="preview-button mavlo-search-trigger" onClick={()=>setShowMavloSearch(true)}><Search size={15}/> Search</button><button className="preview-button" onClick={()=>{saveToProjectLibrary();setShowProjects(true);}}>Projects</button>
+        <div className="top-actions"><button className="preview-button account-trigger" onClick={()=>authUser ? signOut() : (setAuthError(''),setShowAuth(true))}>{authUser ? authUser.username + ' · Sign out' : 'Sign in'}</button>{authUser && <button className="preview-button" onClick={openPremium}>Premium</button>}{authUser && <button className="preview-button" onClick={()=>{setRedeemMessage('');setShowRedeem(true);}}>Redeem code</button>}{authUser && ['ADMIN','OWNER'].includes(authUser.role) && <button className="preview-button admin-trigger" onClick={openAdminDashboard}>Admin</button>}<button className="preview-button mavlo-search-trigger" onClick={()=>setShowMavloSearch(true)}><Search size={15}/> Search</button><button className="preview-button" onClick={()=>{saveToProjectLibrary();setShowProjects(true);}}>Projects</button><button className="icon-button settings-trigger" title="Settings" onClick={()=>setShowSettings(true)}><Settings2 size={17}/></button>
           <button className="icon-button" title="Undo (Ctrl+Z)" onClick={undo} disabled={historyIndex===0}><Undo2 size={17}/></button>
           <button className="icon-button" title="Redo (Ctrl+Y)" onClick={redo} disabled={historyIndex>=history.length-1}><Redo2 size={17}/></button>
           <span className="top-divider"/>
@@ -771,28 +778,37 @@ export default function App() {
           <h3 className="admin-code-list-title">Existing codes</h3><div className="admin-user-list">{adminCodes.map(code=><article className="admin-user-row" key={code.id}><div className="admin-user-main"><strong>{code.code}</strong><span>{code.rewardType==='PREMIUM_DAYS'?'Premium':'No watermark'} · {code.rewardDays} days</span><small>{code.redemptionCount}/{code.maxRedemptions} used{code.expiresAt?' · Expires '+new Date(code.expiresAt).toLocaleDateString():''}{code.disabledAt?' · Disabled':''}</small></div><div className="admin-user-actions"><button className="admin-action-button" onClick={()=>navigator.clipboard?.writeText(code.code)}>Copy</button><button className="admin-action-button" onClick={()=>toggleRewardCode(code)}>{code.disabledAt?'Enable':'Disable'}</button></div></article>)}</div></div>}
         <div className="admin-foot"><span>Signed in as {authUser?.username} · {authUser?.role}</span><span>Owner-only controls are protected by the API.</span></div>
       </section></div>}
+      {showSettings && <div className="help-backdrop" onClick={()=>setShowSettings(false)}><section className="settings-dialog" onClick={e=>e.stopPropagation()}>
+        <div className="help-head"><div><span className="eyebrow">PREFERENCES</span><h2>Settings</h2><p>Customize your Mavlo workspace.</p></div><button className="icon-button" onClick={()=>setShowSettings(false)}><X size={18}/></button></div>
+        <div className="settings-section"><div className="settings-section-heading"><strong>Appearance</strong><span>Choose how Mavlo looks.</span></div><div className="theme-options">
+          <button className={colorTheme==='light'?'theme-option selected':'theme-option'} onClick={()=>setColorTheme('light')}><span className="theme-swatch light-swatch"><Sun size={20}/></span><span><strong>Light mode</strong><small>Bright and clean</small></span>{colorTheme==='light'&&<Check size={17}/>}</button>
+          <button className={colorTheme==='dark'?'theme-option selected':'theme-option'} onClick={()=>setColorTheme('dark')}><span className="theme-swatch dark-swatch"><Moon size={20}/></span><span><strong>Dark mode</strong><small>Easy on the eyes</small></span>{colorTheme==='dark'&&<Check size={17}/>}</button>
+        </div></div>
+        <div className="settings-section"><div className="settings-section-heading"><strong>Workspace</strong><span>Editor preferences</span></div><div className="settings-info-row"><span>Current project</span><strong>{projectName}</strong></div><div className="settings-info-row"><span>Save location</span><strong>{authUser?'Mavlo cloud + this device':'This device'}</strong></div><div className="settings-info-row"><span>Keyboard shortcuts</span><button className="settings-link" onClick={()=>{setShowSettings(false);setShowHelp(true);}}>View editor help</button></div></div>
+        <div className="settings-footer">Mavlo Studio · Workspace settings</div>
+      </section></div>}
       {showPremium && <div className="help-backdrop" onClick={()=>setShowPremium(false)}><section className="premium-dialog" onClick={e=>e.stopPropagation()}>
         <div className="help-head"><div><span className="eyebrow">UPGRADE YOUR WORKSPACE</span><h2>Mavlo Premium</h2><p>Unlock Premium access for your account.</p></div><button className="icon-button" onClick={()=>setShowPremium(false)}><X size={18}/></button></div>
         <div className="premium-status"><span className="premium-status-dot"/><div><strong>{authUser?.premiumForever ? 'Premium · Lifetime' : authUser?.premiumUntil && new Date(authUser.premiumUntil)>new Date() ? 'Premium active' : 'Free plan'}</strong><small>{authUser?.premiumForever ? 'Your account has permanent Premium.' : authUser?.premiumUntil && new Date(authUser.premiumUntil)>new Date() ? 'Your access expires '+new Date(authUser.premiumUntil).toLocaleDateString()+'.' : 'Choose a plan to upgrade.'}</small></div></div>
         {billingMode==='test' && <div className="billing-test-notice"><strong>TEST MODE</strong><span>Purchases are simulated. No real money is collected. Prices below are placeholders.</span></div>}
-        {billingBusy==='plans' ? <p className="empty-projects">Loading plans…</p> : <div className="premium-plans">{billingPlans.map(plan=><article className="premium-plan" key={plan.id}><div><strong>{plan.name}</strong><small>{plan.days} days of Premium</small></div><div className="premium-price">{billingMode==='test' ? 'TEST' : 'Coming soon'}</div><button className="publish-button" disabled={billingMode!=='test'||!!billingBusy} onClick={()=>startTestPurchase(plan.id)}>{billingBusy===plan.id?'Processing…':billingMode==='test'?'Simulate purchase':'Unavailable'}</button></article>)}</div>}
+        {billingBusy==='plans' ? <p className="empty-projects">Loading plans…</p> : <div className="premium-plans">{billingPlans.map(plan=><article className="premium-plan" key={plan.id}><div><strong>{plan.name}</strong><small>{plan.days} days of Premium</small></div><div className="premium-price">{billingMode==='test' ? 'Included in demo' : 'Coming soon'}</div><button className="publish-button" disabled={billingMode!=='test'||!!billingBusy} onClick={()=>startTestPurchase(plan.id)}>{billingBusy===plan.id?'Processing…':billingMode==='test'?'Continue to checkout':'Unavailable'}</button></article>)}</div>}
         {billingMode!=='test' && !billingMessage && <p className="billing-muted">Real payments are not connected yet. Mavlo is waiting for an approved merchant account and payment provider.</p>}
         {billingMessage && <p className={billingMessage.toLowerCase().includes('successful')||billingMessage.toLowerCase().includes('activated')?'admin-notice':'auth-error'}>{billingMessage}</p>}
       </section></div>}
       {testCheckout && <div className="help-backdrop test-checkout-backdrop" onClick={()=>{if(!billingBusy)setTestCheckout(null);}}><section className="test-checkout-dialog" onClick={e=>e.stopPropagation()}>
-        <div className="test-checkout-top"><div className="test-checkout-brand"><span className="test-checkout-mark">M</span><div><strong>Mavlo Checkout</strong><small>Secure demo payment</small></div></div><span className="test-mode-pill">TEST MODE</span></div>
+        <div className="test-checkout-top"><div className="test-checkout-brand"><span className="test-checkout-mark">M</span><div><strong>Mavlo Checkout</strong><small>Secure demo payment</small></div></div><span className="test-mode-pill">SECURE CHECKOUT</span></div>
         {!testPaymentResult ? <>
-          <div className="test-checkout-title"><span className="eyebrow">ORDER SUMMARY</span><h2>Complete your purchase</h2><p>This is a simulated checkout. No real payment details are requested.</p></div>
-          <div className="test-order-row"><div><strong>{testCheckout.plan?.name || 'Mavlo Premium'}</strong><small>{testCheckout.plan?.days || ''} days of Premium · No Watermark included</small></div><strong className="test-order-price">TEST PURCHASE</strong></div>
-          <div className="test-card-preview"><div className="test-card-heading"><span>DEMO CARD</span><span>•••</span></div><strong>4242&nbsp; 4242&nbsp; 4242&nbsp; 4242</strong><div className="test-card-footer"><span>TEST CUSTOMER</span><span>12/30</span></div></div>
-          <p className="test-card-caption"><ShieldCheck size={14}/> Demo card only — these are not real card details.</p>
-          <button className="publish-button test-pay-button" disabled={!!billingBusy} onClick={confirmTestPayment}>{billingBusy==='paying'?'Processing demo payment…':'Pay securely (simulate)'}</button>
+          <div className="test-checkout-title"><span className="eyebrow">ORDER SUMMARY</span><h2>Complete your purchase</h2><p>Review your Premium plan before continuing.</p></div>
+          <div className="test-order-row"><div><strong>{testCheckout.plan?.name || 'Mavlo Premium'}</strong><small>{testCheckout.plan?.days || ''} days of Premium · No Watermark included</small></div><strong className="test-order-price">PREMIUM</strong></div>
+          <div className="test-card-preview"><div className="test-card-heading"><span>PAYMENT METHOD</span><span>•••</span></div><strong>4242&nbsp; 4242&nbsp; 4242&nbsp; 4242</strong><div className="test-card-footer"><span>TEST CUSTOMER</span><span>12/30</span></div></div>
+          <p className="test-card-caption"><ShieldCheck size={14}/> This preview checkout does not collect or charge card details.</p>
+          <button className="publish-button test-pay-button" disabled={!!billingBusy} onClick={confirmTestPayment}>{billingBusy==='paying'?'Processing…':'Complete purchase'}</button>
           <button className="test-cancel-button" disabled={!!billingBusy} onClick={()=>setTestCheckout(null)}>Cancel checkout</button>
         </> : <div className="test-payment-result">
           <span className={testPaymentResult.success?'test-result-icon success':'test-result-icon failed'}>{testPaymentResult.success?<Check size={28}/>:<X size={28}/>}</span>
           <h2>{testPaymentResult.success?'Payment successful!':'Payment could not be completed'}</h2>
           <p>{testPaymentResult.success?'Your simulated payment was approved. Premium and No Watermark are now active on your account.':testPaymentResult.message}</p>
-          {testPaymentResult.success&&<div className="test-receipt"><span>DEMO TRANSACTION</span><strong>{testPaymentResult.reference}</strong><small>No money was charged.</small></div>}
+          {testPaymentResult.success&&<div className="test-receipt"><span>ORDER REFERENCE</span><strong>{testPaymentResult.reference}</strong><small>Demo order · No payment was collected.</small></div>}
           <button className="publish-button test-pay-button" onClick={()=>{setTestCheckout(null);setTestPaymentResult(null);}}> {testPaymentResult.success?'Done':'Close'} </button>
         </div>}
       </section></div>}
