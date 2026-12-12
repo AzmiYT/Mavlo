@@ -74,6 +74,8 @@ const makeBlock = (type) => {
 
 const safeUrl = (url, fallback = '#') => /^(https?:|mailto:|tel:|#|\/)/i.test(String(url || '').trim()) ? String(url).trim() : fallback;
 
+const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+
 function Block({ block, selected, onSelect, onEdit, preview, onDragStart, onDrop, dragging, children }) {
   const isHtmlElement = block.type.startsWith('html-');
   const common = { draggable: !preview && block.type !== 'textBox' && !isHtmlElement, onDragStart: (event) => onDragStart(event, block.id), onDragOver: (event) => event.preventDefault(), onDrop: (event) => { event.preventDefault(); event.stopPropagation(); onDrop(block.id); }, className: `site-block block-${block.type} motion-${block.animation || 'none'} ${selected && !preview ? 'is-selected' : ''} ${dragging ? 'is-dragging' : ''}`, style: { color: block.color || undefined, backgroundColor: block.backgroundColor || undefined, textAlign: block.textAlign || undefined, width: block.width ? `${block.width}px` : undefined, height: block.height ? `${block.height}px` : undefined, maxWidth: '100%', ...(block.type.startsWith('html-') ? { position:'absolute', left:block.x ?? 48, top:block.y ?? 48, zIndex:block.zIndex ?? 1, cursor:'move' } : {}) }, onPointerDown: event => {
@@ -209,8 +211,47 @@ export default function App() {
   const [mavloQuery, setMavloQuery] = useState('');
   const [mavloResults, setMavloResults] = useState([]);
   const [mavloSearchState, setMavloSearchState] = useState('idle');
+  const [authToken, setAuthToken] = useState(() => localStorage.getItem('mavlo-auth-token') || '');
+  const [authUser, setAuthUser] = useState(null);
+  const [showAuth, setShowAuth] = useState(false);
+  const [authMode, setAuthMode] = useState('login');
+  const [authEmail, setAuthEmail] = useState('');
+  const [authUsername, setAuthUsername] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authError, setAuthError] = useState('');
+
   const pageWidth = activePage?.width || '100%';
   const setPageWidth = width => setPages(items => items.map(page => page.id === activePage?.id ? {...page,width:width==='100%'?'100%':Number(width)} : page));
+
+  useEffect(() => {
+    if (!authToken || !API_BASE) return;
+    let cancelled = false;
+    fetch(API_BASE + '/api/me', { headers: { Authorization: 'Bearer ' + authToken } })
+      .then(response => { if (!response.ok) throw new Error('Session expired'); return response.json(); })
+      .then(data => { if (!cancelled) setAuthUser(data.user || null); })
+      .catch(() => { if (!cancelled) { localStorage.removeItem('mavlo-auth-token'); setAuthToken(''); setAuthUser(null); } });
+    return () => { cancelled = true; };
+  }, [authToken]);
+
+  const submitAuth = async (event) => {
+    event.preventDefault();
+    if (!API_BASE) { setAuthError('The Mavlo API URL is not configured in this build.'); return; }
+    setAuthBusy(true); setAuthError('');
+    try {
+      const endpoint = authMode === 'register' ? '/api/auth/register' : '/api/auth/login';
+      const body = authMode === 'register'
+        ? { email: authEmail.trim(), username: authUsername.trim(), password: authPassword }
+        : { email: authEmail.trim(), password: authPassword };
+      const response = await fetch(API_BASE + endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'Unable to authenticate.');
+      localStorage.setItem('mavlo-auth-token', data.token);
+      setAuthToken(data.token); setAuthUser(data.user); setAuthPassword(''); setShowAuth(false);
+    } catch (error) { setAuthError(error.message || 'Something went wrong.'); }
+    finally { setAuthBusy(false); }
+  };
+  const signOut = () => { localStorage.removeItem('mavlo-auth-token'); setAuthToken(''); setAuthUser(null); };
 
   const skipHistory = useRef(false);
   useEffect(() => {
@@ -515,7 +556,7 @@ export default function App() {
       <header className="topbar">
         <div className="brand"><img className="brand-mark-image" src={import.meta.env.BASE_URL+'mavlo-studio-mark.svg'} alt="Mavlo Studio"/> <span>mavlo</span><span className="studio-label">STUDIO</span></div>
         <div className="project-title"><span className="status-dot"/>{renamingProject ? <input className="project-name-input" value={projectName} autoFocus onChange={e=>setProjectName(e.target.value)} onBlur={()=>setRenamingProject(false)} onKeyDown={e=>{if(e.key==="Enter")setRenamingProject(false)}}/> : <button className="project-name-button" onClick={()=>setRenamingProject(true)}>{projectName}<ChevronDown size={14}/></button>}<span className="save-status">{storageFull ? 'Not saved: browser storage is full' : saved ? 'Saved on this device' : 'Saving…'}</span></div>
-        <div className="top-actions"><button className="preview-button mavlo-search-trigger" onClick={()=>setShowMavloSearch(true)}><Search size={15}/> Search</button><button className="preview-button" onClick={()=>{saveToProjectLibrary();setShowProjects(true);}}>Projects</button>
+        <div className="top-actions"><button className="preview-button account-trigger" onClick={()=>authUser ? signOut() : (setAuthError(''),setShowAuth(true))}>{authUser ? authUser.username + ' · Sign out' : 'Sign in'}</button><button className="preview-button mavlo-search-trigger" onClick={()=>setShowMavloSearch(true)}><Search size={15}/> Search</button><button className="preview-button" onClick={()=>{saveToProjectLibrary();setShowProjects(true);}}>Projects</button>
           <button className="icon-button" title="Undo (Ctrl+Z)" onClick={undo} disabled={historyIndex===0}><Undo2 size={17}/></button>
           <button className="icon-button" title="Redo (Ctrl+Y)" onClick={redo} disabled={historyIndex>=history.length-1}><Redo2 size={17}/></button>
           <span className="top-divider"/>
@@ -524,6 +565,17 @@ export default function App() {
         </div>
       </header>
 
+      {showAuth && <div className="help-backdrop" onClick={()=>setShowAuth(false)}><section className="auth-dialog" onClick={e=>e.stopPropagation()}>
+        <div className="help-head"><div><span className="eyebrow">YOUR MAVLO ACCOUNT</span><h2>{authMode === 'register' ? 'Create your account' : 'Welcome back'}</h2><p>{authMode === 'register' ? 'Create an account to start using cloud features.' : 'Sign in to your Mavlo workspace.'}</p></div><button className="icon-button" onClick={()=>setShowAuth(false)}><X size={18}/></button></div>
+        <form className="auth-form" onSubmit={submitAuth}>
+          <label>Email address<input type="email" value={authEmail} onChange={e=>setAuthEmail(e.target.value)} autoComplete="email" required maxLength={254}/></label>
+          {authMode === 'register' && <label>Username<input value={authUsername} onChange={e=>setAuthUsername(e.target.value)} autoComplete="username" minLength={3} maxLength={24} pattern="[A-Za-z0-9_-]+" required/></label>}
+          <label>Password<input type="password" value={authPassword} onChange={e=>setAuthPassword(e.target.value)} autoComplete={authMode === 'register' ? 'new-password' : 'current-password'} minLength={authMode === 'register' ? 10 : 1} maxLength={128} required/></label>
+          {authError && <p className="auth-error" role="alert">{authError}</p>}
+          <button className="publish-button auth-submit" type="submit" disabled={authBusy}>{authBusy ? 'Please wait…' : authMode === 'register' ? 'Create account' : 'Sign in'}</button>
+        </form>
+        <p className="auth-switch">{authMode === 'register' ? 'Already have an account?' : 'New to Mavlo?'} <button type="button" onClick={()=>{setAuthMode(authMode === 'register' ? 'login' : 'register');setAuthError('');}}>{authMode === 'register' ? 'Sign in' : 'Create an account'}</button></p>
+      </section></div>}
       {showMavloSearch && <div className="help-backdrop" onClick={()=>setShowMavloSearch(false)}><section className="mavlo-search-dialog" onClick={e=>e.stopPropagation()}>
         <div className="help-head"><div><span className="eyebrow">EXPLORE MAVLO</span><h2>Mavlo Search</h2><p>Find public websites made with Mavlo.</p></div><button className="icon-button" onClick={()=>setShowMavloSearch(false)}><X size={18}/></button></div>
         <label className="mavlo-search-input"><Search size={18}/><input autoFocus value={mavloQuery} onChange={e=>setMavloQuery(e.target.value)} placeholder="Search websites and creators…"/></label>
