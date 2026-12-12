@@ -79,7 +79,27 @@ function Block({ block, selected, onSelect, onEdit, preview, onDragStart, onDrop
   const action = (key, value) => onEdit(block.id, key, value);
   return (
     <section {...common}>
-      {!preview && selected && <span className="selected-tag"> {block.type} </span>}
+      {!preview && selected && <span className="selected-tag"> {block.htmlTag ? '<'+block.htmlTag+'>' : block.type} </span>}
+      {block.type.startsWith('html-') && (() => {
+        const tag = block.htmlTag || block.type.slice(5);
+        const content = block.title || block.text || tag;
+        const frameStyle = { position: 'absolute', left: block.x ?? 48, top: block.y ?? 48, width: block.width || (['div','section','main','header','nav','footer','form'].includes(tag) ? 520 : 240), minHeight: block.height || (['div','section','main','header','nav','footer','form'].includes(tag) ? 160 : 42), padding: ['div','section','main','header','nav','footer','form','figure'].includes(tag) ? 16 : 8, borderRadius: block.radius ?? 12, border: ['div','section','main','header','nav','footer','form','figure'].includes(tag) ? '1px dashed #b9b4d8' : '1px solid transparent', background: block.backgroundColor || (['div','section','main','header','nav','footer','form','figure'].includes(tag) ? '#ffffff' : 'transparent'), color: block.color || '#252837', textAlign: block.textAlign || 'left' };
+        if (tag === 'img') return <div className="html-canvas-element" style={frameStyle}><div className="html-image-preview">{block.imageUrl ? <img src={block.imageUrl} alt={block.title || 'Website image'} style={{objectFit:block.imageFit||'cover'}}/> : <span><Image size={24}/> Add image source</span>}</div></div>;
+        if (tag === 'video') return <div className="html-canvas-element" style={frameStyle}><div className="html-media-preview"><span>▶</span><small>{block.text || 'Video element'}</small></div></div>;
+        if (tag === 'input') return <div className="html-canvas-element" style={frameStyle}><input placeholder={block.placeholder || 'Enter text'} disabled={!preview}/></div>;
+        if (tag === 'textarea') return <div className="html-canvas-element" style={frameStyle}><textarea placeholder={block.placeholder || 'Write here…'} disabled={!preview}/></div>;
+        if (tag === 'select') return <div className="html-canvas-element" style={frameStyle}><select disabled={!preview}><option>{block.text || 'Option one'}</option></select></div>;
+        if (tag === 'button') return <div className="html-canvas-element" style={frameStyle}><button className="html-preview-button" type="button">{content}</button></div>;
+        if (tag === 'a') return <div className="html-canvas-element" style={frameStyle}><a href={preview ? safeUrl(block.href) : undefined} onClick={e=>{if(!preview)e.preventDefault();}}>{content}</a></div>;
+        if (tag === 'hr') return <div className="html-canvas-element" style={frameStyle}><hr/></div>;
+        if (tag === 'ul' || tag === 'ol') { const Tag = tag; return <div className="html-canvas-element" style={frameStyle}><Tag>{String(block.text||'First item').split('\\n').map((line,i)=><li key={i}>{line}</li>)}</Tag></div>; }
+        if (tag === 'li') return <div className="html-canvas-element" style={frameStyle}><li>{content}</li></div>;
+        if (tag === 'figure') return <div className="html-canvas-element" style={frameStyle}><figure><div className="html-image-preview"><Image size={24}/></div><figcaption>{block.text || 'Figure caption'}</figcaption></figure></div>;
+        if (tag === 'form') return <div className="html-canvas-element" style={frameStyle}><form onSubmit={e=>e.preventDefault()}><strong>{content}</strong>{children}</form></div>;
+        if (tag === 'div' || tag === 'section' || tag === 'main' || tag === 'header' || tag === 'nav' || tag === 'footer') return <div className="html-canvas-element html-frame-element" style={frameStyle}><span className="html-tag-label">{'<'+tag+'>'}</span>{block.text && <p>{block.text}</p>}<div className="html-frame-children" onDragOver={e=>{e.preventDefault();e.stopPropagation();}} onDrop={e=>{e.preventDefault();e.stopPropagation();onDrop(block.id);}}>{children}{children.length===0 && <small>Drop HTML elements here</small>}</div></div>;
+        const Tag = tag;
+        return <div className="html-canvas-element" style={frameStyle}>{tag==='pre' ? <pre>{block.text || content}</pre> : tag==='blockquote' ? <blockquote>{block.text || content}</blockquote> : tag==='label' ? <label>{content}</label> : <Tag>{tag==='p'||tag==='span' ? (block.text || content) : content}</Tag>}</div>;
+      })()}
       {block.type === 'header' && <div className="simple-header"><strong>{block.title}</strong><span>{block.text}</span></div>}
       {block.type === 'textBox' && <div className="free-text-box" style={{left:block.x ?? 120,top:block.y ?? 150,width:block.width ?? 320}} onPointerDown={e=>{if(preview)return;e.stopPropagation();const el=e.currentTarget;const sx=e.clientX,sy=e.clientY,ox=block.x??120,oy=block.y??150;el.setPointerCapture(e.pointerId);const move=ev=>{onEdit(block.id,{x:Math.max(0,ox+ev.clientX-sx),y:Math.max(0,oy+ev.clientY-sy)});};const up=()=>{el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',up);};el.addEventListener('pointermove',move);el.addEventListener('pointerup',up,{once:true});}}><span>{block.title}</span></div>}
       {block.type === 'navbar' && <div className="mock-nav"><strong>{block.title}</strong><span>{block.text}</span><button className="nav-menu"><Menu size={17}/></button></div>}
@@ -120,7 +140,7 @@ export default function App() {
     return [{
       id: crypto.randomUUID(),
       name: 'Home',
-      blocks: [makeBlock('navbar'), makeBlock('hero'), makeBlock('columns'), makeBlock('footer')],
+      blocks: [],
     }];
   });
   const [activePageId, setActivePageId] = useState(() => {
@@ -169,6 +189,7 @@ export default function App() {
   }, [pages, activePage?.id]);
 
   const [selected, setSelected] = useState(null);
+  const [showHelp, setShowHelp] = useState(false);
   const [activeTab, setActiveTab] = useState('Elements');
   const [search, setSearch] = useState('');
   const [preview, setPreview] = useState(false);
@@ -285,6 +306,9 @@ export default function App() {
       const target = items.find(item => item.id === targetId);
       const canContain = canContainBlock(target);
       if (dragged.kind === 'new') {
+        const siblingCount = items.filter(item => (item.parentId || null) === (canContain ? target.id : null)).length;
+        newBlock.x = 48 + (siblingCount % 4) * 42;
+        newBlock.y = 48 + (siblingCount % 5) * 42;
         if (canContain) newBlock.parentId = target.id;
         const next = [...items];
         const index = targetId && !canContain ? next.findIndex(item => item.id === targetId) : -1;
@@ -334,6 +358,9 @@ export default function App() {
   const canContainBlock = (block) => !!block && (block.type === 'container' || (block.type.startsWith('kit-') && block.kind === 'layout'));
   const addBlock = (type) => {
     const block = makeBlock(type);
+    const offset = blocks.filter(item => (item.parentId || null) === (blocks.find(x=>x.id===selected)?.id || null)).length;
+    block.x = 48 + (offset % 4) * 42;
+    block.y = 48 + (offset % 5) * 42;
     const parent = blocks.find(item => item.id === selected);
     if (canContainBlock(parent)) block.parentId = parent.id;
     setBlocks(items => [...items, block]);
@@ -447,7 +474,7 @@ export default function App() {
             <label className="search-box"><Search size={15}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Find an element..."/><kbd>/</kbd></label>
             <div className="element-groups">{filtered.map(group => <div className="element-group" key={group.group}><h3>{group.group}</h3><div className="element-grid">{group.items.map(item => <button key={item.type} draggable className={`element-card ${dragged?.kind === 'new' && dragged.type === item.type ? 'is-dragging' : ''}`} onDragStart={(event) => handleLibraryDragStart(event, item.type)} onDragEnd={() => setDragged(null)} onClick={() => addBlock(item.type)}><span className="element-icon"><item.icon size={19}/></span><span>{item.name}</span></button>)}</div></div>)}</div>
             <div className="tip-card"><div className="tip-icon"><Sparkles size={15}/></div><div><strong>Keep it simple</strong><p>Add a few pieces, then arrange them into your own website.</p></div></div>
-          </> : <div className="pages-panel"><div className="panel-heading"><div><h2>Your pages</h2><p>{pages.length} {pages.length === 1 ? 'page' : 'pages'} in this website.</p></div></div>{pages.map(page => <button className={page.id === activePage?.id ? 'page-row active' : 'page-row'} key={page.id} onClick={() => { setActivePageId(page.id); setSelected(null); }}><Globe2 size={16}/><span>{page.name}</span>{page.id === activePage?.id && <span className="page-dot"/>}</button>)}<button className="add-page" onClick={() => { const page = { id: crypto.randomUUID(), name: `Page ${pages.length + 1}`, blocks: [makeBlock('navbar'), makeBlock('hero'), makeBlock('footer')] }; setPages(items => [...items, page]); setActivePageId(page.id); setSelected(null); setSaved(false); }}><Plus size={15}/> Add a page</button><button className="add-page" disabled={pages.length < 2} onClick={() => { if (pages.length < 2 || !window.confirm('Delete the page "' + pageName + '"?')) return; const rest = pages.filter(page => page.id !== activePage.id); setPages(rest); setActivePageId(rest[0].id); setSelected(null); }}><Trash2 size={15}/> Delete this page</button></div>}
+          </> : <div className="pages-panel"><div className="panel-heading"><div><h2>Your pages</h2><p>{pages.length} {pages.length === 1 ? 'page' : 'pages'} in this website.</p></div></div>{pages.map(page => <button className={page.id === activePage?.id ? 'page-row active' : 'page-row'} key={page.id} onClick={() => { setActivePageId(page.id); setSelected(null); }}><Globe2 size={16}/><span>{page.name}</span>{page.id === activePage?.id && <span className="page-dot"/>}</button>)}<button className="add-page" onClick={() => { const page = { id: crypto.randomUUID(), name: `Page ${pages.length + 1}`, blocks: [] }; setPages(items => [...items, page]); setActivePageId(page.id); setSelected(null); setSaved(false); }}><Plus size={15}/> Add a page</button><button className="add-page" disabled={pages.length < 2} onClick={() => { if (pages.length < 2 || !window.confirm('Delete the page "' + pageName + '"?')) return; const rest = pages.filter(page => page.id !== activePage.id); setPages(rest); setActivePageId(rest[0].id); setSelected(null); }}><Trash2 size={15}/> Delete this page</button></div>}
         </aside>}
 
         <main className="canvas-area" onClick={() => setSelected(null)}>
@@ -460,7 +487,7 @@ export default function App() {
         </main>
 
         {!preview && <aside className="right-panel">
-          <div className="right-heading"><h2>{current ? 'Edit element' : 'Page settings'}</h2><button className="icon-button" title="Help"><CircleHelp size={17}/></button></div>
+          <div className="right-heading"><h2>{current ? 'Edit element' : 'Page settings'}</h2><button className="icon-button" title="HTML element help" onClick={()=>setShowHelp(true)}><CircleHelp size={17}/></button></div>
           {current ? <div className="properties">
             <div className="selected-summary"><span className="property-icon"><Settings2 size={17}/></span><div><strong>{library.flatMap(g => g.items).find(i => i.type === current.type)?.name || current.type}</strong><small>Selected element</small></div></div>
             <div className="property-actions"><button onClick={() => moveBlock(-1)} title="Move up"><ArrowUp size={15}/></button><button onClick={() => moveBlock(1)} title="Move down"><ArrowDown size={15}/></button><button onClick={duplicateBlock} title="Duplicate (Ctrl+D)"><Copy size={15}/></button><button className="delete-action" onClick={deleteBlock} title="Delete element"><Trash2 size={15}/></button></div>
