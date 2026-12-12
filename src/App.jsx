@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlignLeft, ArrowDown, ArrowUp, Check, ChevronDown, ChevronRight,
   CircleHelp, Columns2, Eye, FilePlus2, FileCode2, FolderOpen, Globe2, Heading1, Image, Moon, Sun,
@@ -47,6 +47,7 @@ const library = [
     { type: 'html-li', name: 'List item', hint: 'An item inside a list.' },
     { type: 'html-hr', name: 'Divider', hint: 'A thematic break between content.' },
   ]},
+  { group: 'More HTML elements', items: ['article','aside','address','details','summary','dialog','data','time','abbr','cite','dfn','kbd','samp','var','sub','sup','u','s','del','ins','bdi','bdo','wbr','ruby','rt','rp','q','dl','dt','dd','menu','search','picture','source','track','map','area','canvas','svg','math','iframe','object','embed','param','audio','datalist','fieldset','legend','meter','progress','output','optgroup','option','table','caption','colgroup','col','thead','tbody','tfoot','tr','th','td','template','slot','hgroup','dialog','portal'].map(tag => ({type:'html-'+tag,name:'<'+tag+'>',hint:'HTML '+tag+' element.'}))},
 ];
 
 const makeBlock = (type) => {
@@ -93,24 +94,26 @@ function Block({ block, selected, onSelect, onEdit, preview, onDragStart, onDrop
       {!preview && selected && block.type.startsWith('html-') && <span className="html-resize-handle" title="Resize element" onPointerDown={e=>{e.preventDefault();e.stopPropagation();const sx=e.clientX,sy=e.clientY,sw=block.width||240,sh=block.height||160;const move=ev=>onEdit(block.id,{width:Math.max(40,sw+ev.clientX-sx),height:Math.max(24,sh+ev.clientY-sy)});const up=()=>{window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up);};window.addEventListener('pointermove',move);window.addEventListener('pointerup',up,{once:true});}}/>}
       {block.type.startsWith('html-') && (() => {
         const tag = block.htmlTag || block.type.slice(5);
-        const content = block.title || block.text || tag;
-        const frameStyle = { position: 'relative', left: 0, top: 0, width: '100%', minHeight: block.height || (['div','section','main','header','nav','footer','form'].includes(tag) ? 160 : 42), padding: ['div','section','main','header','nav','footer','form','figure'].includes(tag) ? 16 : 8, borderRadius: block.radius ?? 12, border: ['div','section','main','header','nav','footer','form','figure'].includes(tag) ? '1px dashed #b9b4d8' : '1px solid transparent', background: block.backgroundColor || (['div','section','main','header','nav','footer','form','figure'].includes(tag) ? '#ffffff' : 'transparent'), color: block.color || '#252837', textAlign: block.textAlign || 'left' };
-        if (tag === 'img') return <div className="html-canvas-element" style={frameStyle}><div className="html-image-preview">{block.imageUrl ? <img src={block.imageUrl} alt={block.title || 'Website image'} style={{objectFit:block.imageFit||'cover'}}/> : <span><Image size={24}/> Add image source</span>}</div></div>;
-        if (tag === 'video') return <div className="html-canvas-element" style={frameStyle}><div className="html-media-preview"><span>▶</span><small>{block.text || 'Video element'}</small></div></div>;
-        if (tag === 'input') return <div className="html-canvas-element" style={frameStyle}><input placeholder={block.placeholder || 'Enter text'} disabled={!preview}/></div>;
-        if (tag === 'textarea') return <div className="html-canvas-element" style={frameStyle}><textarea placeholder={block.placeholder || 'Write here…'} disabled={!preview}/></div>;
-        if (tag === 'select') return <div className="html-canvas-element" style={frameStyle}><select disabled={!preview}><option>{block.text || 'Option one'}</option></select></div>;
-        if (tag === 'button') return <div className="html-canvas-element" style={frameStyle}><button className="html-preview-button" type="button">{content}</button></div>;
-        if (tag === 'a') return <div className="html-canvas-element" style={frameStyle}><a href={preview ? safeUrl(block.href) : undefined} onClick={e=>{if(!preview)e.preventDefault();}}>{content}</a></div>;
-        if (tag === 'hr') return <div className="html-canvas-element" style={frameStyle}><hr/></div>;
-        if (tag === 'br') return <div className="html-canvas-element" style={{...frameStyle,minHeight:12,padding:0,border:'0'}}><br /></div>;
-        if (tag === 'ul' || tag === 'ol') { const Tag = tag; return <div className="html-canvas-element" style={frameStyle}><Tag>{String(block.text||'First item').split('\\n').map((line,i)=><li key={i}>{line}</li>)}</Tag></div>; }
-        if (tag === 'li') return <div className="html-canvas-element" style={frameStyle}><li>{content}</li></div>;
-        if (tag === 'figure') return <div className="html-canvas-element" style={frameStyle}><figure><div className="html-image-preview">{block.imageUrl ? <img src={block.imageUrl} alt={block.title || 'Figure image'} style={{objectFit:block.imageFit||'cover'}}/> : <span><Image size={24}/> Add figure image</span>}</div><figcaption>{block.text || 'Figure caption'}</figcaption></figure></div>;
-        if (tag === 'form') return <div className="html-canvas-element" style={frameStyle}><form onSubmit={e=>e.preventDefault()}><strong>{content}</strong>{children}</form></div>;
-        if (tag === 'div' || tag === 'section' || tag === 'main' || tag === 'header' || tag === 'nav' || tag === 'footer') return <div className="html-canvas-element html-frame-element" style={frameStyle}><span className="html-tag-label">{'<'+tag+'>'}</span>{block.text && <p>{block.text}</p>}<div className="html-frame-children" onDragOver={e=>{e.preventDefault();e.stopPropagation();}} onDrop={e=>{e.preventDefault();e.stopPropagation();onDrop(block.id);}}>{children}{children.length===0 && <small>Drop HTML elements here</small>}</div></div>;
-        const Tag = tag;
-        return <div className="html-canvas-element" style={frameStyle}>{tag==='pre' ? <pre>{block.text || content}</pre> : tag==='blockquote' ? <blockquote>{block.text || content}</blockquote> : tag==='label' ? <label>{content}</label> : <Tag>{tag==='p'||tag==='span' ? (block.text || content) : content}</Tag>}</div>;
+        const content = block.htmlText ?? block.text ?? block.title ?? '';
+        const voidTags = new Set(['area','base','br','col','embed','hr','img','input','link','meta','param','source','track','wbr']);
+        const attrs = {...(block.htmlAttributes || {})};
+        delete attrs.children;
+        delete attrs.dangerouslySetInnerHTML;
+        if (attrs.href) attrs.href = safeUrl(attrs.href);
+        if (attrs.src && !['data:','blob:'].some(prefix=>String(attrs.src).startsWith(prefix))) attrs.src = safeUrl(attrs.src, '');
+        if (tag === 'iframe') { attrs.sandbox = attrs.sandbox || 'allow-forms allow-scripts allow-same-origin'; attrs.loading = attrs.loading || 'lazy'; }
+        if (tag === 'form' && !preview) attrs.onSubmit = event => event.preventDefault();
+        if (tag === 'input' || tag === 'textarea' || tag === 'select' || tag === 'button') attrs.disabled = preview ? attrs.disabled : true;
+        const styleText = block.importedStyle || '';
+        const importedStyle = Object.fromEntries(styleText.split(';').map(part=>part.trim()).filter(Boolean).map(part=>{const at=part.indexOf(':');return at>0?[part.slice(0,at).trim().replace(/-([a-z])/g,(_,c)=>c.toUpperCase()),part.slice(at+1).trim()]:['',''];}).filter(([key])=>key));
+        const style = {...importedStyle};
+        const HtmlTag = tag;
+        const childContent = content ? content : undefined;
+        const body = voidTags.has(tag) ? undefined : <>{childContent}{children}</>;
+        return <div className="html-canvas-element" style={{position:'relative',minHeight:block.height||(['div','section','main','header','nav','footer','form','article','aside'].includes(tag)?72:28),width:'100%',padding:4,overflow:'visible'}}>
+          {selected && !preview && <span className="html-tag-label">{'<'+tag+'>'}</span>}
+          {React.createElement(HtmlTag,{...attrs,style:{...style,...(attrs.style||{})},className:[attrs.className, 'mavlo-imported-element'].filter(Boolean).join(' ')},body)}
+        </div>;
       })()}
       {block.type === 'header' && <div className="simple-header"><strong>{block.title}</strong><span>{block.text}</span></div>}
       {block.type === 'textBox' && <div className="free-text-box" style={{left:block.x ?? 120,top:block.y ?? 150,width:block.width ?? 320}} onPointerDown={e=>{if(preview)return;e.stopPropagation();const el=e.currentTarget;const sx=e.clientX,sy=e.clientY,ox=block.x??120,oy=block.y??150;el.setPointerCapture(e.pointerId);const move=ev=>{onEdit(block.id,{x:Math.max(0,ox+ev.clientX-sx),y:Math.max(0,oy+ev.clientY-sy)});};const up=()=>{el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',up);};el.addEventListener('pointermove',move);el.addEventListener('pointerup',up,{once:true});}}><span>{block.title}</span></div>}
@@ -540,7 +543,7 @@ export default function App() {
   const importWebsiteCode = code => {
     const doc = new DOMParser().parseFromString(String(code), 'text/html');
     const imported = [];
-    const supported = new Set(['div','section','main','header','nav','footer','article','aside','h1','h2','h3','h4','h5','h6','p','span','strong','b','em','i','small','mark','blockquote','pre','code','a','img','figure','figcaption','video','audio','button','ul','ol','li','hr','br','form','label','input','textarea','select','option','table','thead','tbody','tr','th','td']);
+    const supported = new Set('html head body address article aside footer header h1 h2 h3 h4 h5 h6 main nav section search blockquote dd div dl dt figcaption figure hr li menu ol p pre ul a abbr b bdi bdo br cite code data dfn em i kbd mark q rp rt ruby s samp small span strong sub sup time u var wbr area audio img map track video embed iframe object picture source svg math canvas noscript script template slot caption col colgroup table tbody td tfoot th thead tr button datalist fieldset form input label legend meter optgroup option output progress select textarea details dialog summary'.split(' ').filter(tag=>!['html','head','body','script','noscript','slot'].includes(tag)));
     const cssRules = [];
     doc.querySelectorAll('style').forEach(styleTag => {
       try {
@@ -564,7 +567,15 @@ export default function App() {
       const rawText=textOf(node);
       const value=(node.getAttribute('alt')||rawText||'').trim();
       const style=cssFor(node);
-      const block={...base,htmlTag:tag,parentId:parentId||undefined,title:value||base.title||tag,text:rawText||base.text||'',importedStyle:style||undefined,href:node.getAttribute('href')||undefined,imageUrl:node.getAttribute('src')||undefined,videoUrl:node.getAttribute('src')||undefined,placeholder:node.getAttribute('placeholder')||undefined,inputType:node.getAttribute('type')||undefined, x:48,y:48};
+      const htmlAttributes={};
+      for (const attr of [...node.attributes]) {
+        const name=attr.name.toLowerCase();
+        if (name.startsWith('on') || ['srcdoc','nonce','integrity'].includes(name)) continue;
+        if (name==='style') continue;
+        const key=name==='class'?'className':name==='for'?'htmlFor':name==='tabindex'?'tabIndex':name;
+        htmlAttributes[key]=attr.value;
+      }
+      const block={...base,htmlTag:tag,parentId:parentId||undefined,title:value||base.title||tag,text:rawText||base.text||'',htmlText:rawText,htmlAttributes,importedStyle:style||undefined,href:node.getAttribute('href')||undefined,imageUrl:node.getAttribute('src')||undefined,videoUrl:node.getAttribute('src')||undefined,placeholder:node.getAttribute('placeholder')||undefined,inputType:node.getAttribute('type')||undefined, x:48,y:48};
       if (tag==='img') block.title=node.getAttribute('alt')||'Imported image';
       imported.push(block);
       [...node.children].forEach(child=>build(child,block.id));
