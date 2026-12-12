@@ -782,7 +782,7 @@ function Block({ block, selected, onSelect, onEdit, preview, onDragStart, onDrop
       {block.type === 'heading' && <h2 className="simple-heading">{block.title}</h2>}
       {block.type === 'text' && <p className="simple-text">{block.text}</p>}
       {block.type === 'image' && <div className="image-element" style={{width:block.width ? `${block.width}px` : '100%',height:block.height ? `${block.height}px` : 'auto'}}>{block.imageUrl ? <img src={block.imageUrl} alt={block.title||'Website image'} style={{objectFit:block.imageFit||'cover'}}/> : <div className="image-placeholder"><Image size={25}/><span>{block.title || 'Upload an image'}</span></div>}</div>}
-      {block.type === 'container' && <div className="free-container" style={{width:block.width ? `${block.width}px` : '100%',minHeight:block.height ? `${block.height}px` : 180,borderRadius:block.radius??14}}><span className="container-label">{block.title || 'Frame'}</span><div className="container-children">{children}</div>{!children && <span className="container-empty">Drop elements here</span>}</div>}
+      {block.type === 'container' && <div className="free-container" style={{width:block.width ? `${block.width}px` : '100%',minHeight:block.height ? `${block.height}px` : 180,borderRadius:block.radius??14}}><span className="container-label">{block.title || 'Frame'}</span><div className="container-children" onDragOver={event=>{event.preventDefault();event.stopPropagation();event.dataTransfer.dropEffect=dragging?'move':'copy';}} onDrop={event=>{event.preventDefault();event.stopPropagation();onDrop(block.id);}}>{children}{children.length===0 && <span className="container-empty">Drop elements here</span>}</div></div>}
       {block.type === 'shape' && <div className="shape-element" style={{width:block.width ? `${block.width}px` : '100%',minHeight:block.height ? `${block.height}px` : 120,height:block.height ? `${block.height}px` : undefined,borderRadius:block.shape==='circle'?'50%':(block.radius??16)}}/>}
       {block.type === 'button' && <div className="button-wrap"><a className="primary-cta" href={preview ? safeUrl(block.href) : undefined} onClick={e=>{if(!preview)e.preventDefault();}}>{block.title}</a></div>}
       {block.type === 'link' && <div className="link-wrap"><a href={preview ? safeUrl(block.href) : undefined} onClick={e=>{if(!preview)e.preventDefault();}}>{block.title} <span>↗</span></a></div>}
@@ -790,7 +790,7 @@ function Block({ block, selected, onSelect, onEdit, preview, onDragStart, onDrop
       {block.type === 'cards' && <div className="cards-content"><h2>{block.title}</h2><div className="cards-grid">{(block.text || '').split('\n').filter(Boolean).map((item,i)=><article className="feature-card" key={i}><span className="feature-card-icon"><Sparkles size={18}/></span><h3>{item}</h3><p>Describe this feature and why it matters to your visitors.</p></article>)}</div></div>}
       {block.type === 'testimonial' && <div className="testimonial-content"><span className="eyebrow">KIND WORDS</span><blockquote>{block.title}</blockquote><p>{block.text}</p></div>}
       {block.type === 'faq' && <div className="faq-content"><h2>{block.title}</h2>{(block.text || '').split('\n').filter(Boolean).reduce((pairs,item,i,arr)=>i%2===0?[...pairs,{q:item,a:arr[i+1]||'Add an answer in the properties panel.'}]:pairs,[]).map((pair,i)=><article className="faq-item" key={i}><strong>{pair.q}</strong><p>{pair.a}</p></article>)}</div>}
-      {block.type.startsWith('kit-') && <div className={`kit-element kit-${block.kind || 'layout'}`} data-element={block.type} style={block.type.includes('scroll') ? {maxHeight:block.height || 280,overflowY:'auto'} : undefined}><span className="kit-element-label">{block.title || 'Untitled element'}</span>{block.kind === 'button' && <a className="kit-action" href={preview ? safeUrl(block.href) : undefined} onClick={e=>{if(!preview)e.preventDefault();}}>{block.buttonLabel || block.title}</a>}{block.kind === 'text' && <p>{block.text}</p>}{block.kind === 'media' && <div className="kit-media-placeholder"><Image size={24}/><span>{block.text || 'Add media'}</span></div>}{block.kind === 'interactive' && (block.type.includes('accordion') || block.type.includes('faq-item') ? <details className="kit-accordion" open={preview ? undefined : false}><summary>{block.title || 'Open details'}</summary><p>{block.text}</p></details> : <div className="kit-control">{block.type.includes('checkbox') || block.type.includes('toggle') ? <label><input type="checkbox" disabled={!preview}/> {block.text || 'Option'}</label> : block.type.includes('select') ? <select disabled={!preview}><option>{block.text || 'Choose an option'}</option></select> : block.type.includes('textarea') ? <textarea placeholder={block.text || 'Write here…'} disabled={!preview}/> : <input placeholder={block.text || 'Enter a value'} type={block.type.includes('email')?'email':block.type.includes('number')?'number':'text'} disabled={!preview}/>}</div>)}{block.kind === 'nav' && <nav className="kit-nav"><a href="#home">Home</a><a href="#about">About</a><a href="#contact">Contact</a></nav>}{block.kind === 'layout' && <div className="kit-empty-area"><span>{block.text || 'Layout frame'}</span><div className="container-children">{children}</div>{!children && <small>Drop elements here</small>}</div>}{block.kind === 'card' && <div className="kit-card-body"><p>{block.text}</p></div>}{block.kind === 'data' && <div className="kit-data-body"><strong>{block.value || '—'}</strong><p>{block.text}</p></div>}</div>}
+      {block.type.startsWith('kit-') && <div className={`kit-element kit-${block.kind || 'layout'}`} data-element={block.type} style={block.type.includes('scroll') ? {maxHeight:block.height || 280,overflowY:'auto'} : undefined}><span className="kit-element-label">{block.title || 'Untitled element'}</span>{block.kind === 'button' && <a className="kit-action" href={preview ? safeUrl(block.href) : undefined} onClick={e=>{if(!preview)e.preventDefault();}}>{block.buttonLabel || block.title}</a>}{block.kind === 'text' && <p>{block.text}</p>}{block.kind === 'media' && <div className="kit-media-placeholder"><Image size={24}/><span>{block.text || 'Add media'}</span></div>}{block.kind === 'interactive' && (block.type.includes('accordion') || block.type.includes('faq-item') ? <details className="kit-accordion" open={preview ? undefined : false}><summary>{block.title || 'Open details'}</summary><p>{block.text}</p></details> : <div className="kit-control">{block.type.includes('checkbox') || block.type.includes('toggle') ? <label><input type="checkbox" disabled={!preview}/> {block.text || 'Option'}</label> : block.type.includes('select') ? <select disabled={!preview}><option>{block.text || 'Choose an option'}</option></select> : block.type.includes('textarea') ? <textarea placeholder={block.text || 'Write here…'} disabled={!preview}/> : <input placeholder={block.text || 'Enter a value'} type={block.type.includes('email')?'email':block.type.includes('number')?'number':'text'} disabled={!preview}/>}</div>)}{block.kind === 'nav' && <nav className="kit-nav"><a href="#home">Home</a><a href="#about">About</a><a href="#contact">Contact</a></nav>}{block.kind === 'layout' && <div className="kit-empty-area"><span>{block.text || 'Layout frame'}</span><div className="container-children" onDragOver={event=>{event.preventDefault();event.stopPropagation();event.dataTransfer.dropEffect=dragging?'move':'copy';}} onDrop={event=>{event.preventDefault();event.stopPropagation();onDrop(block.id);}}>{children}{children.length===0 && <small>Drop elements here</small>}</div></div>}{block.kind === 'card' && <div className="kit-card-body"><p>{block.text}</p></div>}{block.kind === 'data' && <div className="kit-data-body"><strong>{block.value || '—'}</strong><p>{block.text}</p></div>}</div>}
       {block.type === 'divider' && <hr className="content-divider"/>}
       {block.type === 'spacer' && <div className="content-spacer"/>}
       {!preview && selected && <><span className="block-handle"><MousePointer2 size={12}/> Selected</span><span className="resize-handle" title="Drag to resize" onPointerDown={event=>{event.preventDefault();event.stopPropagation();const el=event.currentTarget.parentElement;const rect=el.getBoundingClientRect();const sx=event.clientX,sy=event.clientY,sw=rect.width,sh=rect.height;const move=ev=>onEdit(block.id,{width:Math.max(40,Math.round(sw+ev.clientX-sx)),height:Math.max(28,Math.round(sh+ev.clientY-sy))});const up=()=>{window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up);};window.addEventListener('pointermove',move);window.addEventListener('pointerup',up,{once:true});}}/></>}
@@ -971,39 +971,48 @@ export default function App() {
   };
   const handleDrop = (targetId = null) => {
     if (!dragged) return;
-    if (dragged.kind === 'new') {
-      const block = makeBlock(dragged.type);
-      setBlocks(items => {
-        const target = items.find(item => item.id === targetId);
-        const canContain = target && (target.type === 'container' || (target.type.startsWith('kit-') && target.kind === 'layout'));
+    setBlocks(items => {
+      const target = items.find(item => item.id === targetId);
+      const canContain = target && (target.type === 'container' || (target.type.startsWith('kit-') && target.kind === 'layout'));
+      if (dragged.kind === 'new') {
+        const block = makeBlock(dragged.type);
         if (canContain) block.parentId = target.id;
         const next = [...items];
         const index = targetId && !canContain ? next.findIndex(item => item.id === targetId) : -1;
         next.splice(index < 0 ? next.length : index, 0, block);
+        setSelected(block.id);
         return next;
-      });
-      setSelected(block.id);
-    } else if (dragged.kind === 'move' && dragged.id !== targetId) {
-      setBlocks(items => {
-        const source = items.find(item => item.id === dragged.id);
-        const target = items.find(item => item.id === targetId);
-        if (!source) return items;
-        const canContain = target && (target.type === 'container' || (target.type.startsWith('kit-') && target.kind === 'layout'));
-        if (canContain) {
-          if (target.id === source.id || items.some(item => item.id === target.id && item.parentId === source.id)) return items;
-          return items.map(item => item.id === source.id ? { ...item, parentId: target.id } : item);
+      }
+      if (dragged.kind !== 'move' || dragged.id === targetId) return items;
+      const source = items.find(item => item.id === dragged.id);
+      if (!source) return items;
+
+      // Never allow a frame to be dropped into itself or one of its descendants.
+      const isDescendant = (candidateId, ancestorId) => {
+        let current = items.find(item => item.id === candidateId);
+        const seen = new Set();
+        while (current?.parentId && !seen.has(current.parentId)) {
+          if (current.parentId === ancestorId) return true;
+          seen.add(current.parentId);
+          current = items.find(item => item.id === current.parentId);
         }
-        const next = [...items];
-        const from = next.findIndex(item => item.id === dragged.id);
-        const to = targetId ? next.findIndex(item => item.id === targetId) : next.length - 1;
-        if (from < 0 || to < 0) return items;
-        const [item] = next.splice(from, 1);
-        const insertAt = from < to ? to - 1 : to;
-        item.parentId = target?.parentId || null;
-        next.splice(Math.min(insertAt, next.length), 0, item);
-        return next;
-      });
-    }
+        return false;
+      };
+      if (canContain) {
+        if (target.id === source.id || isDescendant(target.id, source.id)) return items;
+        return items.map(item => item.id === source.id ? { ...item, parentId: target.id } : item);
+      }
+
+      const next = [...items];
+      const from = next.findIndex(item => item.id === dragged.id);
+      const to = targetId ? next.findIndex(item => item.id === targetId) : next.length;
+      if (from < 0 || (targetId && to < 0)) return items;
+      const [item] = next.splice(from, 1);
+      const insertAt = targetId ? (from < to ? to - 1 : to) : next.length;
+      item.parentId = target?.parentId || null;
+      next.splice(Math.min(insertAt, next.length), 0, item);
+      return next;
+    });
     setDragged(null);
     setSaved(false);
   };
