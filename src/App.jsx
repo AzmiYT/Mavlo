@@ -103,6 +103,7 @@ function Block({ block, selected, onSelect, onEdit, preview, onDragStart, onDrop
         if (tag === 'button') return <div className="html-canvas-element" style={frameStyle}><button className="html-preview-button" type="button">{content}</button></div>;
         if (tag === 'a') return <div className="html-canvas-element" style={frameStyle}><a href={preview ? safeUrl(block.href) : undefined} onClick={e=>{if(!preview)e.preventDefault();}}>{content}</a></div>;
         if (tag === 'hr') return <div className="html-canvas-element" style={frameStyle}><hr/></div>;
+        if (tag === 'br') return <div className="html-canvas-element" style={{...frameStyle,minHeight:12,padding:0,border:'0'}}><br /></div>;
         if (tag === 'ul' || tag === 'ol') { const Tag = tag; return <div className="html-canvas-element" style={frameStyle}><Tag>{String(block.text||'First item').split('\\n').map((line,i)=><li key={i}>{line}</li>)}</Tag></div>; }
         if (tag === 'li') return <div className="html-canvas-element" style={frameStyle}><li>{content}</li></div>;
         if (tag === 'figure') return <div className="html-canvas-element" style={frameStyle}><figure><div className="html-image-preview">{block.imageUrl ? <img src={block.imageUrl} alt={block.title || 'Figure image'} style={{objectFit:block.imageFit||'cover'}}/> : <span><Image size={24}/> Add figure image</span>}</div><figcaption>{block.text || 'Figure caption'}</figcaption></figure></div>;
