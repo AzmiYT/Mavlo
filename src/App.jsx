@@ -225,6 +225,14 @@ export default function App() {
   const [cloudLoading, setCloudLoading] = useState(false);
   const [cloudSaving, setCloudSaving] = useState(false);
   const [cloudMessage, setCloudMessage] = useState('');
+  const [showAdmin, setShowAdmin] = useState(false);
+  const [adminStats, setAdminStats] = useState(null);
+  const [adminUsers, setAdminUsers] = useState([]);
+  const [adminQuery, setAdminQuery] = useState('');
+  const [adminLoading, setAdminLoading] = useState(false);
+  const [adminError, setAdminError] = useState('');
+  const [adminNotice, setAdminNotice] = useState('');
+
 
 
   const pageWidth = activePage?.width || '100%';
@@ -258,6 +266,31 @@ export default function App() {
     finally { setAuthBusy(false); }
   };
   const signOut = () => { localStorage.removeItem('mavlo-auth-token'); setAuthToken(''); setAuthUser(null); };
+  const loadAdminDashboard = async (query = adminQuery) => {
+    if (!authToken || !['ADMIN','OWNER'].includes(authUser?.role)) return;
+    setAdminLoading(true); setAdminError('');
+    try {
+      const [overview, users] = await Promise.all([
+        cloudRequest('/api/admin/overview'),
+        cloudRequest('/api/admin/users?q=' + encodeURIComponent(query))
+      ]);
+      setAdminStats(overview.stats || null);
+      setAdminUsers(users.users || []);
+    } catch (error) { setAdminError(error.message); }
+    finally { setAdminLoading(false); }
+  };
+  const openAdminDashboard = () => {
+    setShowAdmin(true); setAdminQuery(''); setAdminNotice('');
+    loadAdminDashboard('');
+  };
+  const updateAdminUser = async (id, changes) => {
+    try {
+      await cloudRequest('/api/admin/users/' + id, { method: 'PATCH', body: JSON.stringify(changes) });
+      setAdminNotice('Account updated.');
+      await loadAdminDashboard();
+    } catch (error) { setAdminError(error.message); }
+  };
+
 
   const cloudRequest = async (path, options = {}) => {
     const response = await fetch(API_BASE + path, {
@@ -644,7 +677,7 @@ export default function App() {
       <header className="topbar">
         <div className="brand"><img className="brand-mark-image" src={import.meta.env.BASE_URL+'mavlo-studio-mark.svg'} alt="Mavlo Studio"/> <span>mavlo</span><span className="studio-label">STUDIO</span></div>
         <div className="project-title"><span className="status-dot"/>{renamingProject ? <input className="project-name-input" value={projectName} autoFocus onChange={e=>setProjectName(e.target.value)} onBlur={()=>setRenamingProject(false)} onKeyDown={e=>{if(e.key==="Enter")setRenamingProject(false)}}/> : <button className="project-name-button" onClick={()=>setRenamingProject(true)}>{projectName}<ChevronDown size={14}/></button>}<span className="save-status">{storageFull ? 'Not saved: browser storage is full' : saved ? 'Saved on this device' : 'Saving…'}</span></div>
-        <div className="top-actions"><button className="preview-button account-trigger" onClick={()=>authUser ? signOut() : (setAuthError(''),setShowAuth(true))}>{authUser ? authUser.username + ' · Sign out' : 'Sign in'}</button><button className="preview-button mavlo-search-trigger" onClick={()=>setShowMavloSearch(true)}><Search size={15}/> Search</button><button className="preview-button" onClick={()=>{saveToProjectLibrary();setShowProjects(true);}}>Projects</button>
+        <div className="top-actions"><button className="preview-button account-trigger" onClick={()=>authUser ? signOut() : (setAuthError(''),setShowAuth(true))}>{authUser ? authUser.username + ' · Sign out' : 'Sign in'}</button>{authUser && ['ADMIN','OWNER'].includes(authUser.role) && <button className="preview-button admin-trigger" onClick={openAdminDashboard}>Admin</button>}<button className="preview-button mavlo-search-trigger" onClick={()=>setShowMavloSearch(true)}><Search size={15}/> Search</button><button className="preview-button" onClick={()=>{saveToProjectLibrary();setShowProjects(true);}}>Projects</button>
           <button className="icon-button" title="Undo (Ctrl+Z)" onClick={undo} disabled={historyIndex===0}><Undo2 size={17}/></button>
           <button className="icon-button" title="Redo (Ctrl+Y)" onClick={redo} disabled={historyIndex>=history.length-1}><Redo2 size={17}/></button>
           <span className="top-divider"/>
@@ -653,6 +686,25 @@ export default function App() {
         </div>
       </header>
 
+
+      {showAdmin && <div className="help-backdrop admin-backdrop" onClick={()=>setShowAdmin(false)}><section className="admin-dialog" onClick={e=>e.stopPropagation()}>
+        <div className="admin-head"><div><span className="eyebrow">MAVLO CONTROL CENTER</span><h2>Admin dashboard</h2><p>Platform overview and account management.</p></div><button className="icon-button" onClick={()=>setShowAdmin(false)}><X size={18}/></button></div>
+        {adminError && <p className="admin-error" role="alert">{adminError}</p>}
+        {adminNotice && <p className="admin-notice" role="status">{adminNotice}</p>}
+        <div className="admin-stats">
+          <article><span>Total users</span><strong>{adminStats?.users ?? '—'}</strong></article>
+          <article><span>Total websites</span><strong>{adminStats?.projects ?? '—'}</strong></article>
+          <article><span>Public websites</span><strong>{adminStats?.publicProjects ?? '—'}</strong></article>
+          <article><span>Suspended users</span><strong>{adminStats?.suspendedUsers ?? '—'}</strong></article>
+        </div>
+        <div className="admin-users-head"><div><h3>Users</h3><p>Latest accounts, up to 100 results.</p></div><button className="preview-button" onClick={()=>loadAdminDashboard()}>Refresh</button></div>
+        <input className="admin-search" value={adminQuery} onChange={e=>setAdminQuery(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')loadAdminDashboard(adminQuery);}} placeholder="Search username or email…"/>
+        <div className="admin-user-list">{adminLoading ? <p className="empty-projects">Loading dashboard…</p> : adminUsers.length ? adminUsers.map(user=><article className="admin-user-row" key={user.id}>
+          <div className="admin-user-main"><strong>{user.username}</strong><span>{user.email}</span><small>{user.role} · Joined {new Date(user.createdAt).toLocaleDateString()}{user.suspendedAt ? ' · Suspended' : ''}</small></div>
+          {authUser.role==='OWNER' && user.role!=='OWNER' && <div className="admin-user-actions"><select aria-label={'Role for '+user.username} value={user.role} onChange={e=>updateAdminUser(user.id,{role:e.target.value})}><option value="USER">User</option><option value="MODERATOR">Moderator</option><option value="ADMIN">Admin</option></select><button className="admin-action-button" onClick={()=>updateAdminUser(user.id,{suspended:!user.suspendedAt})}>{user.suspendedAt ? 'Unsuspend' : 'Suspend'}</button></div>}
+        </article>) : <p className="empty-projects">No users found.</p>}</div>
+        <div className="admin-foot"><span>Signed in as {authUser?.username} · {authUser?.role}</span><span>Owner controls are restricted to the account owner.</span></div>
+      </section></div>}
       {showAuth && <div className="help-backdrop" onClick={()=>setShowAuth(false)}><section className="auth-dialog" onClick={e=>e.stopPropagation()}>
         <div className="help-head"><div><span className="eyebrow">YOUR MAVLO ACCOUNT</span><h2>{authMode === 'register' ? 'Create your account' : 'Welcome back'}</h2><p>{authMode === 'register' ? 'Create an account to start using cloud features.' : 'Sign in to your Mavlo workspace.'}</p></div><button className="icon-button" onClick={()=>setShowAuth(false)}><X size={18}/></button></div>
         <form className="auth-form" onSubmit={submitAuth}>
