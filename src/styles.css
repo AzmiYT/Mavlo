@@ -214,3 +214,5 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 @keyframes mavloRise{from{opacity:0;transform:translateY(10px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes mavloSelect{from{box-shadow:0 0 0 0 #7669ed00}to{box-shadow:0 0 0 3px #7669ed18}}
 @media(max-width:760px){.help-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.help-dialog{padding:16px}.element-card small{display:none}}
+
+.position-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.position-fields .field-label{min-width:0}.position-fields input{width:100%;min-width:0;box-sizing:border-box}
