@@ -974,8 +974,11 @@ export default function App() {
     if (dragged.kind === 'new') {
       const block = makeBlock(dragged.type);
       setBlocks(items => {
+        const target = items.find(item => item.id === targetId);
+        const canContain = target && (target.type === 'container' || (target.type.startsWith('kit-') && target.kind === 'layout'));
+        if (canContain) block.parentId = target.id;
         const next = [...items];
-        const index = targetId ? next.findIndex(item => item.id === targetId) : -1;
+        const index = targetId && !canContain ? next.findIndex(item => item.id === targetId) : -1;
         next.splice(index < 0 ? next.length : index, 0, block);
         return next;
       });
