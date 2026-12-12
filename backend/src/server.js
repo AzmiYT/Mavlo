@@ -54,7 +54,9 @@ async function requireAuth(req, res, next) {
     return res.status(401).json({ error: 'Invalid or expired session.' });
   }
 }
-const publicUser = user => ({ id: user.id, email: user.email, username: user.username, role: user.role, premiumUntil: user.premiumUntil, premiumForever: user.premiumForever, noWatermarkUntil: user.noWatermarkUntil });
+const hasPremium = user => Boolean(user.premiumForever || (user.premiumUntil && user.premiumUntil > new Date()));
+const hasNoWatermark = user => hasPremium(user) || Boolean(user.noWatermarkUntil && user.noWatermarkUntil > new Date());
+const publicUser = user => ({ id: user.id, email: user.email, username: user.username, role: user.role, premiumUntil: user.premiumUntil, premiumForever: user.premiumForever, isPremium: hasPremium(user), noWatermarkUntil: user.noWatermarkUntil, hasNoWatermark: hasNoWatermark(user) });
 
 
 const PAYMENT_MODE = process.env.PAYMENTS_MODE || 'disabled';
@@ -268,7 +270,7 @@ app.get('/api/admin/overview', requireAuth, requireRole('ADMIN', 'OWNER'), async
       prisma.project.count({ where: { visibility: 'PUBLIC', publishedAt: { not: null } } }),
       prisma.user.count({ where: { suspendedAt: { not: null } } }),
       prisma.user.count({ where: { OR: [{ premiumForever: true }, { premiumUntil: { gt: new Date() } }] } }),
-      prisma.user.count({ where: { noWatermarkUntil: { gt: new Date() } } }),
+      prisma.user.count({ where: { OR: [{ premiumForever: true }, { premiumUntil: { gt: new Date() } }, { noWatermarkUntil: { gt: new Date() } }] } }),
       prisma.premiumCode.count(), prisma.codeRedemption.count(),
     ]);
     res.json({ stats: { users, projects, publicProjects, suspendedUsers, premiumUsers, noWatermarkUsers, codes, redemptions } });
