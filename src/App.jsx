@@ -559,7 +559,7 @@ export default function App() {
                 return <div className="layer-node" key={item.id}>
                   <div className={selected === item.id ? 'layer-row active' : 'layer-row'} style={{paddingLeft:10+depth*15}}>
                     {children.length ? <button className="layer-expand" onClick={()=>setExpandedLayers(value=>({...value,[item.id]:!isExpanded}))}>{isExpanded?<ChevronDown size={13}/>:<ChevronRight size={13}/>}</button> : <span className="layer-spacer"/>}
-                    <button className="layer-select" onClick={()=>{setSelected(item.id);setMobilePanel('properties')}}><span className="layer-type-icon">{item.htmlTag ? '<'+item.htmlTag+'>' : '◇'}</span><span>{name}</span></button>
+                    <button className="layer-select" draggable onDragStart={event=>handleBlockDragStart(event,item.id)} onDragEnd={()=>setDragged(null)} onDragOver={event=>event.preventDefault()} onDrop={event=>{event.preventDefault();event.stopPropagation();handleDrop(item.id)}} onClick={()=>{setSelected(item.id);setMobilePanel('properties')}}><span className="layer-type-icon">{item.htmlTag ? '<'+item.htmlTag+'>' : '◇'}</span><span>{name}</span></button>
                     <button className="layer-visibility" title="Select layer" onClick={()=>setSelected(item.id)}><Eye size={12}/></button>
                   </div>
                   {children.length>0 && isExpanded && <div className="layer-children">{renderLayer(item.id,depth+1)}</div>}
