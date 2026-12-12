@@ -77,6 +77,21 @@ const makeBlock = (type) => {
   return { ...base, ...(defaults[type] || {}), ...(isHtml ? { htmlTag: type.slice(5), x: 48, y: 48, width: ['div','section','main','header','nav','footer','form'].includes(type.slice(5)) ? 520 : undefined } : {}) };
 };
 
+const sanitizeImportedHtml = source => {
+  const doc = new DOMParser().parseFromString(String(source || ''), 'text/html');
+  doc.querySelectorAll('script,object,embed,meta[http-equiv="refresh"]').forEach(node => node.remove());
+  doc.querySelectorAll('*').forEach(node => {
+    [...node.attributes].forEach(attr => {
+      const name = attr.name.toLowerCase();
+      const value = String(attr.value || '').trim();
+      if (name.startsWith('on') || name === 'srcdoc' || (['href','src','action','formaction','xlink:href'].includes(name) && /^javascript:/i.test(value))) {
+        node.removeAttribute(attr.name);
+      }
+    });
+  });
+  return '<!doctype html>\\n' + doc.documentElement.outerHTML;
+};
+
 const safeUrl = (url, fallback = '#') => /^(https?:|mailto:|tel:|#|\/)/i.test(String(url || '').trim()) ? String(url).trim() : fallback;
 
 const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
@@ -96,6 +111,7 @@ function Block({ block, selected, onSelect, onEdit, preview, onDragStart, onDrop
     <section {...common}>
       {!preview && selected && <span className="selected-tag"> {block.htmlTag ? '<'+block.htmlTag+'>' : block.type} </span>}
       {!preview && selected && block.type.startsWith('html-') && <span className="html-resize-handle" title="Resize element" onPointerDown={e=>{e.preventDefault();e.stopPropagation();const sx=e.clientX,sy=e.clientY,sw=block.width||240,sh=block.height||160;const move=ev=>onEdit(block.id,{width:Math.max(40,sw+ev.clientX-sx),height:Math.max(24,sh+ev.clientY-sy)});const up=()=>{window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up);};window.addEventListener('pointermove',move);window.addEventListener('pointerup',up,{once:true});}}/>}
+      {block.type === 'html-document' && <iframe className="imported-document-frame" title="Imported website preview" sandbox="allow-forms allow-popups" srcDoc={block.rawHtml || '<!doctype html><html><body></body></html>'} />}
       {block.type.startsWith('html-') && (() => {
         const tag = block.htmlTag || block.type.slice(5);
         const content = block.htmlText ?? block.text ?? block.title ?? '';
@@ -546,49 +562,24 @@ export default function App() {
   };
   const openCodeExport = () => { setHtmlCode(exportWebsite(false)); setCodeModalMode('export'); setShowCodeModal(true); };
   const importWebsiteCode = code => {
-    const doc = new DOMParser().parseFromString(String(code), 'text/html');
-    const imported = [];
-    const supported = new Set('html head body address article aside footer header h1 h2 h3 h4 h5 h6 main nav section search blockquote dd div dl dt figcaption figure hr li menu ol p pre ul a abbr b bdi bdo br cite code data dfn em i kbd mark q rp rt ruby s samp small span strong sub sup time u var wbr area audio img map track video embed iframe object picture source svg math canvas noscript script template slot caption col colgroup table tbody td tfoot th thead tr button datalist fieldset form input label legend meter optgroup option output progress select textarea details dialog summary path circle rect line polyline polygon ellipse g defs lineargradient stop clippath mask text tspan use symbol marker pattern filter fegaussianblur fecolormatrix foreignobject view'.split(' ').filter(tag=>!['html','head','body','script','noscript','slot'].includes(tag)));
-    const cssRules = [];
-    doc.querySelectorAll('style').forEach(styleTag => {
-      try {
-        const sheet = new CSSStyleSheet(); sheet.replaceSync(styleTag.textContent || '');
-        for (const rule of sheet.cssRules) if (rule.type === CSSRule.STYLE_RULE) cssRules.push({selector:rule.selectorText, css:rule.style.cssText});
-      } catch {}
-    });
-    const cssFor = node => {
-      let declarations = node.getAttribute('style') || '';
-      for (const rule of cssRules) {
-        try { if (node.matches(rule.selector)) declarations += ';' + rule.css; } catch {}
-      }
-      return declarations.trim();
+    const rawHtml = sanitizeImportedHtml(code);
+    if (!rawHtml || !/<html[\\s>]/i.test(rawHtml)) {
+      setPublishMessage('That HTML document could not be imported.');
+      return false;
+    }
+    const importedDocument = {
+      id: crypto.randomUUID(),
+      type: 'html-document',
+      title: 'Imported website',
+      rawHtml,
+      x: 0,
+      y: 0
     };
-    const textOf = node => (node.childNodes ? [...node.childNodes].filter(n=>n.nodeType===Node.TEXT_NODE).map(n=>n.textContent).join('') : '').trim();
-    const build = (node,parentId=null) => {
-      if (node.nodeType !== Node.ELEMENT_NODE) return;
-      const tag=node.tagName.toLowerCase();
-      const isCustomElement = tag.includes('-') && /^[a-z][a-z0-9._]*-[a-z0-9._-]+$/.test(tag);
-      if (!supported.has(tag) && !isCustomElement) { [...node.children].forEach(child=>build(child,parentId)); return; }
-      const base=makeBlock('html-'+tag);
-      const rawText=textOf(node);
-      const value=(node.getAttribute('alt')||rawText||'').trim();
-      const style=cssFor(node);
-      const htmlAttributes={};
-      for (const attr of [...node.attributes]) {
-        const name=attr.name.toLowerCase();
-        if (name.startsWith('on') || ['srcdoc','nonce','integrity'].includes(name)) continue;
-        if (name==='style') continue;
-        const key=name==='class'?'className':name==='for'?'htmlFor':name==='tabindex'?'tabIndex':name;
-        htmlAttributes[key]=attr.value;
-      }
-      const block={...base,htmlTag:tag,isImported:true,parentId:parentId||undefined,title:value||base.title||tag,text:rawText||base.text||'',htmlText:rawText,htmlAttributes,importedStyle:style||undefined,href:node.getAttribute('href')||undefined,imageUrl:node.getAttribute('src')||undefined,videoUrl:node.getAttribute('src')||undefined,placeholder:node.getAttribute('placeholder')||undefined,inputType:node.getAttribute('type')||undefined,width:undefined,height:undefined,x:0,y:0};
-      if (tag==='img') block.title=node.getAttribute('alt')||'Imported image';
-      imported.push(block);
-      [...node.children].forEach(child=>build(child,block.id));
-    };
-    [...doc.body.children].forEach(node=>build(node));
-    if(!imported.length){setPublishMessage('No supported content elements were found in that HTML.');return false;}
-    setBlocks(imported);setSelected(null);setSaved(false);setShowCodeModal(false);return true;
+    setBlocks([importedDocument]);
+    setSelected(null);
+    setSaved(false);
+    setShowCodeModal(false);
+    return true;
   };
   const startPublish = () => { if(!authToken){setAuthError('Sign in to publish a website.');setShowAuth(true);return;} if(!cloudProjectId){setPublishMessage('Save this website to your Mavlo cloud projects first.');setShowProjects(true);return;} setPublishSlug((projectName||'my-website').toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''));setPublishMessage('');setShowPublish(true); };
   const publishWebsite = async () => { try { const data=await cloudRequest('/api/projects/'+cloudProjectId+'/publish',{method:'POST',body:JSON.stringify({slug:publishSlug})});setPublishMessage('Website address reserved: '+data.project.slug+'. Public page hosting is not connected yet.'); } catch(error){setPublishMessage(error.message||'Could not publish website.');} };
@@ -614,22 +605,10 @@ export default function App() {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
-      const doc = new DOMParser().parseFromString(String(reader.result), 'text/html');
-      const imported = [];
-      doc.body.querySelectorAll('h1,h2,h3,p,a,img,header,footer').forEach(node => {
-        const value = (node.innerText || node.getAttribute('alt') || node.textContent || '').trim();
-        if (!value && node.tagName !== 'IMG') return;
-        if (/^H[1-3]$/.test(node.tagName)) imported.push({...makeBlock('heading'),title:value});
-        else if (node.tagName === 'P') imported.push({...makeBlock('text'),text:value});
-        else if (node.tagName === 'A') imported.push({...makeBlock('link'),title:value});
-        else if (node.tagName === 'IMG') imported.push({...makeBlock('image'),title:node.getAttribute('alt') || 'Imported image'});
-        else if (node.tagName === 'HEADER') imported.push({...makeBlock('navbar'),title:value.slice(0,60)});
-        else if (node.tagName === 'FOOTER') imported.push({...makeBlock('footer'),title:value.slice(0,60)});
-      });
-      if (!imported.length) { alert('No supported text or content elements were found in that HTML file.'); return; }
-      setBlocks(imported); setSelected(null); setSaved(false);
-      alert('Imported '+imported.length+' supported elements. Review the result; original CSS and scripts are not imported.');
+      const ok = importWebsiteCode(String(reader.result || ''));
+      if (!ok) alert('That HTML file could not be imported.');
     };
+    reader.onerror = () => alert('Could not read that HTML file.');
     reader.readAsText(file);
   };
 
