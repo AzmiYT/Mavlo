@@ -205,6 +205,10 @@ export default function App() {
   const [device, setDevice] = useState('desktop');
   const [mobilePanel, setMobilePanel] = useState(null);
   const [expandedLayers, setExpandedLayers] = useState({});
+  const [showMavloSearch, setShowMavloSearch] = useState(false);
+  const [mavloQuery, setMavloQuery] = useState('');
+  const [mavloResults, setMavloResults] = useState([]);
+  const [mavloSearchState, setMavloSearchState] = useState('idle');
   const pageWidth = activePage?.width || '100%';
   const setPageWidth = width => setPages(items => items.map(page => page.id === activePage?.id ? {...page,width:width==='100%'?'100%':Number(width)} : page));
 
@@ -469,6 +473,25 @@ export default function App() {
   };
 
   useEffect(() => {
+    if (!showMavloSearch) return;
+    const query = mavloQuery.trim();
+    if (query.length < 2) { setMavloResults([]); setMavloSearchState('idle'); return; }
+    const apiBase = import.meta.env.VITE_API_URL;
+    if (!apiBase) { setMavloSearchState('offline'); return; }
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      setMavloSearchState('loading');
+      try {
+        const response = await fetch(apiBase.replace(/\/$/, '') + '/api/search?q=' + encodeURIComponent(query), { signal: controller.signal });
+        if (!response.ok) throw new Error('Search is temporarily unavailable.');
+        const data = await response.json();
+        setMavloResults(Array.isArray(data.results) ? data.results : []);
+        setMavloSearchState('ready');
+      } catch (error) { if (error.name !== 'AbortError') setMavloSearchState('error'); }
+    }, 250);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [showMavloSearch, mavloQuery]);
+  useEffect(() => {
     const onKeyDown = (event) => {
       const typing = ['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName);
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') { event.preventDefault(); event.shiftKey ? redo() : undo(); }
@@ -492,7 +515,7 @@ export default function App() {
       <header className="topbar">
         <div className="brand"><img className="brand-mark-image" src={import.meta.env.BASE_URL+'mavlo-studio-mark.svg'} alt="Mavlo Studio"/> <span>mavlo</span><span className="studio-label">STUDIO</span></div>
         <div className="project-title"><span className="status-dot"/>{renamingProject ? <input className="project-name-input" value={projectName} autoFocus onChange={e=>setProjectName(e.target.value)} onBlur={()=>setRenamingProject(false)} onKeyDown={e=>{if(e.key==="Enter")setRenamingProject(false)}}/> : <button className="project-name-button" onClick={()=>setRenamingProject(true)}>{projectName}<ChevronDown size={14}/></button>}<span className="save-status">{storageFull ? 'Not saved: browser storage is full' : saved ? 'Saved on this device' : 'Saving…'}</span></div>
-        <div className="top-actions"><button className="preview-button" onClick={()=>{saveToProjectLibrary();setShowProjects(true);}}>Projects</button>
+        <div className="top-actions"><button className="preview-button mavlo-search-trigger" onClick={()=>setShowMavloSearch(true)}><Search size={15}/> Search</button><button className="preview-button" onClick={()=>{saveToProjectLibrary();setShowProjects(true);}}>Projects</button>
           <button className="icon-button" title="Undo (Ctrl+Z)" onClick={undo} disabled={historyIndex===0}><Undo2 size={17}/></button>
           <button className="icon-button" title="Redo (Ctrl+Y)" onClick={redo} disabled={historyIndex>=history.length-1}><Redo2 size={17}/></button>
           <span className="top-divider"/>
@@ -501,6 +524,17 @@ export default function App() {
         </div>
       </header>
 
+      {showMavloSearch && <div className="help-backdrop" onClick={()=>setShowMavloSearch(false)}><section className="mavlo-search-dialog" onClick={e=>e.stopPropagation()}>
+        <div className="help-head"><div><span className="eyebrow">EXPLORE MAVLO</span><h2>Mavlo Search</h2><p>Find public websites made with Mavlo.</p></div><button className="icon-button" onClick={()=>setShowMavloSearch(false)}><X size={18}/></button></div>
+        <label className="mavlo-search-input"><Search size={18}/><input autoFocus value={mavloQuery} onChange={e=>setMavloQuery(e.target.value)} placeholder="Search websites and creators…"/></label>
+        <div className="mavlo-search-results">
+          {mavloSearchState==='offline' && <div className="search-empty"><Globe2 size={24}/><strong>Search is not connected yet</strong><span>The Mavlo Search API needs to be deployed and VITE_API_URL configured.</span></div>}
+          {mavloSearchState==='loading' && <div className="search-empty">Searching public websites…</div>}
+          {mavloSearchState==='error' && <div className="search-empty"><strong>Couldn't load search results</strong><span>Check the API connection and try again.</span></div>}
+          {mavloSearchState==='idle' && <div className="search-empty"><Search size={24}/><strong>Discover something new</strong><span>Enter at least two characters to search.</span></div>}
+          {mavloSearchState==='ready' && (mavloResults.length ? mavloResults.map(result=><article className="mavlo-result" key={result.id}><span className="mavlo-result-icon"><Globe2 size={18}/></span><div><strong>{result.name}</strong><small>by {result.owner?.username || 'Mavlo creator'}</small></div><span className="result-tag">Public</span></article>) : <div className="search-empty">No public websites matched that search.</div>)}
+        </div>
+      </section></div>}
       {showProjects && <div className="projects-backdrop" onClick={()=>setShowProjects(false)}><section className="projects-dialog" onClick={e=>e.stopPropagation()}>
         <div className="projects-dialog-head"><div><span className="eyebrow">MAVLO WORKSPACE</span><h2>Your websites</h2><p>Save, reopen and organise your website projects on this device.</p></div><button className="icon-button" onClick={()=>setShowProjects(false)}><X size={17}/></button></div>
         <button className="new-project-card" onClick={createNewProject}><Plus size={20}/><span><strong>Create a new website</strong><small>Start with a fresh page and components.</small></span></button>
