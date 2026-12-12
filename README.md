@@ -2,51 +2,74 @@
 
 **Websites, made simple.**
 
-Mavlo is a visual website assembler focused on making page building approachable. Use ready-made sections when they help, or build with individual elements and customize them.
+Mavlo is evolving into a visual HTML website editor. The editor frontend is deployed on GitHub Pages; the API is a separate Node.js service.
 
-## Current editor features
+## Editor direction
 
-- Add, select, reorder and delete website elements
-- Structure and content library, including simple headers, free text, containers and shapes
-- Free-position text boxes with editable position and width
-- Image blocks with local image upload (up to 1.5 MB per image) or image URL
-- Image fit, dimensions, text and background color, and text alignment controls
-- Per-element entrance animations
-- Adjustable page widths and desktop/mobile canvas previews
-- Multiple pages, project naming and local project library
-- Preview mode, keyboard shortcuts, undo and redo
-- HTML import for supported text/content elements and single-page HTML export
+- Semantic HTML element library rather than premade website-section presets
+- Visual element previews and an HTML element guide
+- Free-position canvas elements with X/Y, dimensions and layer-order controls
+- Nested layout elements and HTML export
+- Rounded editor UI, transitions and selection feedback
+- Multi-page projects, local project library, undo/redo and import/export
 
-## Important limitations
+The editor is still under active development. Free-positioning and nesting are an early implementation; full Figma-grade transforms, snapping, multi-select and reliable responsive constraints are not complete yet.
 
-- Projects and uploaded image data are stored in this browser on this device. They are not cloud-synced.
-- The image upload limit is 1.5 MB per image to reduce browser storage issues.
-- HTML import converts supported elements; it does not preserve arbitrary source CSS or JavaScript.
-- HTML export currently exports the active page, not a multi-page website bundle.
-- Publishing to a hosted Mavlo website address, accounts, cloud storage and collaborative editing are not implemented yet.
-
-## Run locally
+## Frontend
 
 Requirements: Node.js 20 or newer.
 
 ```bash
 npm install
 npm run dev
+npm run build
 ```
 
-## Build
+GitHub Pages deploys the Vite frontend using the workflow in `.github/workflows/deploy.yml`.
+
+## Backend API
+
+The backend lives in `backend/` and uses Express, Prisma and PostgreSQL.
+
+### Included API
+
+- `GET /api/health` — service health
+- `POST /api/auth/register` — create an account
+- `POST /api/auth/login` — sign in
+- `GET /api/me` — current account
+- `GET /api/projects` — list the signed-in user's projects
+- `POST /api/projects` — create a project
+- `GET /api/projects/:id` — read an owned project
+- `PUT /api/projects/:id` — update an owned project
+- `DELETE /api/projects/:id` — delete an owned project
+
+Passwords are hashed with bcrypt. Auth uses signed bearer tokens. Project reads and writes are scoped to the authenticated owner. The API includes request validation, rate limiting on authentication routes, security headers and a 1 MB JSON body limit.
+
+### Run the API locally
+
+Requirements: Node.js 20+ and PostgreSQL.
 
 ```bash
-npm run build
-npm run preview
+cd backend
+npm install
 ```
 
-## Stack
+Copy `.env.example` to `.env`, then set `DATABASE_URL`, a random `JWT_SECRET` of at least 32 characters, and `FRONTEND_ORIGIN`.
 
-- React 18
-- Vite 6
-- JavaScript
-- CSS
-- Lucide icons
+```bash
+npm run db:generate
+npm run db:push
+npm run dev
+```
 
-Mavlo is under active development. Features are shipped incrementally and the limitations above describe the current prototype honestly.
+The API will listen on port 4000 by default.
+
+### Deploy the API
+
+Deploy the `backend` directory as a separate Node web service (for example, on Render). Set the build command to `npm install && npm run db:generate && npm run db:push`, and the start command to `npm start`. Configure the environment variables from `.env.example` in the hosting dashboard. Use a managed PostgreSQL database and a strong unique JWT secret.
+
+Do not commit `.env`, database credentials or JWT secrets.
+
+## Current integration status
+
+The API foundation and database schema are in the repository, but the React editor has not yet been connected to account sign-in or cloud project sync. The current project library still stores data locally in the browser. Publishing to Mavlo addresses, custom domains, payments, admin tooling and collaboration require further services and integration.
