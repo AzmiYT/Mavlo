@@ -204,6 +204,7 @@ export default function App() {
   const [preview, setPreview] = useState(false);
   const [device, setDevice] = useState('desktop');
   const [mobilePanel, setMobilePanel] = useState(null);
+  const [expandedLayers, setExpandedLayers] = useState({});
   const pageWidth = activePage?.width || '100%';
   const setPageWidth = width => setPages(items => items.map(page => page.id === activePage?.id ? {...page,width:width==='100%'?'100%':Number(width)} : page));
 
@@ -508,13 +509,33 @@ export default function App() {
       {showHelp && <div className="help-backdrop" onClick={()=>setShowHelp(false)}><section className="help-dialog" onClick={e=>e.stopPropagation()}><div className="help-head"><div><span className="eyebrow">MAVLO ELEMENT GUIDE</span><h2>HTML elements</h2><p>What each element does and when to use it.</p></div><button className="icon-button" onClick={()=>setShowHelp(false)}><X size={18}/></button></div><div className="help-grid">{library.flatMap(group=>group.items.map(item=><article className="help-item" key={item.type}><code>{'<'+item.type.slice(5)+'>'}</code><strong>{item.name}</strong><p>{item.hint}</p></article>))}</div></section></div>}
       <div className="workspace">
         {!preview && <aside className={`left-panel ${mobilePanel === "elements" ? "mobile-open" : ""}`}>
-          <div className="panel-tabs"><button className={activeTab === 'Elements' ? 'active' : ''} onClick={() => setActiveTab('Elements')}><Plus size={15}/> Elements</button><button className={activeTab === 'Pages' ? 'active' : ''} onClick={() => setActiveTab('Pages')}><FilePlus2 size={15}/> Pages</button></div>
+          <div className="panel-tabs"><button className={activeTab === 'Elements' ? 'active' : ''} onClick={() => setActiveTab('Elements')}><Plus size={15}/> Elements</button><button className={activeTab === 'Layers' ? 'active' : ''} onClick={() => setActiveTab('Layers')}><Columns2 size={15}/> Layers</button><button className={activeTab === 'Pages' ? 'active' : ''} onClick={() => setActiveTab('Pages')}><FilePlus2 size={15}/> Pages</button></div>
           {activeTab === 'Elements' ? <>
             <div className="file-actions"><button onClick={()=>importInput.current?.click()}>Import HTML</button><button onClick={exportWebsite}>Export HTML</button><button onClick={exportProjectFile}>Save project file</button><button onClick={()=>projectInput.current?.click()}>Open project file</button><input ref={projectInput} type="file" accept=".json,application/json" hidden onChange={e=>{importProjectFile(e.target.files?.[0]);e.target.value="";}}/><input ref={importInput} type="file" accept=".html,.htm,text/html" hidden onChange={e=>{importWebsite(e.target.files?.[0]);e.target.value="";}}/></div><div className="panel-heading"><div><h2>Add elements</h2><p>Pick a piece to add to your page.</p></div><span className="tiny-spark"><Sparkles size={15}/></span></div>
             <label className="search-box"><Search size={15}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Find an element..."/><kbd>/</kbd></label>
             <div className="element-groups">{filtered.map(group => <div className="element-group" key={group.group}><h3>{group.group}</h3><div className="element-grid">{group.items.map(item => <button key={item.type} draggable title={item.hint} className={`element-card ${dragged?.kind === 'new' && dragged.type === item.type ? 'is-dragging' : ''}`} onDragStart={(event) => handleLibraryDragStart(event, item.type)} onDragEnd={() => setDragged(null)} onClick={() => addBlock(item.type)}><span className={`element-thumb thumb-${item.type.slice(5)}`}><i/><b/><em/></span><span className="element-card-name">{item.name}</span><small>{item.hint}</small></button>)}</div></div>)}</div>
             <div className="tip-card"><div className="tip-icon"><Sparkles size={15}/></div><div><strong>Keep it simple</strong><p>Add a few pieces, then arrange them into your own website.</p></div></div>
-          </> : <div className="pages-panel"><div className="panel-heading"><div><h2>Your pages</h2><p>{pages.length} {pages.length === 1 ? 'page' : 'pages'} in this website.</p></div></div>{pages.map(page => <button className={page.id === activePage?.id ? 'page-row active' : 'page-row'} key={page.id} onClick={() => { setActivePageId(page.id); setSelected(null); }}><Globe2 size={16}/><span>{page.name}</span>{page.id === activePage?.id && <span className="page-dot"/>}</button>)}<button className="add-page" onClick={() => { const page = { id: crypto.randomUUID(), name: `Page ${pages.length + 1}`, blocks: [] }; setPages(items => [...items, page]); setActivePageId(page.id); setSelected(null); setSaved(false); }}><Plus size={15}/> Add a page</button><button className="add-page" disabled={pages.length < 2} onClick={() => { if (pages.length < 2 || !window.confirm('Delete the page "' + pageName + '"?')) return; const rest = pages.filter(page => page.id !== activePage.id); setPages(rest); setActivePageId(rest[0].id); setSelected(null); }}><Trash2 size={15}/> Delete this page</button></div>}
+          </> : activeTab === 'Pages' ? <div className="pages-panel"><div className="panel-heading"><div><h2>Your pages</h2><p>{pages.length} {pages.length === 1 ? 'page' : 'pages'} in this website.</p></div></div>{pages.map(page => <button className={page.id === activePage?.id ? 'page-row active' : 'page-row'} key={page.id} onClick={() => { setActivePageId(page.id); setSelected(null); }}><Globe2 size={16}/><span>{page.name}</span>{page.id === activePage?.id && <span className="page-dot"/>}</button>)}<button className="add-page" onClick={() => { const page = { id: crypto.randomUUID(), name: `Page ${pages.length + 1}`, blocks: [] }; setPages(items => [...items, page]); setActivePageId(page.id); setSelected(null); setSaved(false); }}><Plus size={15}/> Add a page</button><button className="add-page" disabled={pages.length < 2} onClick={() => { if (pages.length < 2 || !window.confirm('Delete the page "' + pageName + '"?')) return; const rest = pages.filter(page => page.id !== activePage.id); setPages(rest); setActivePageId(rest[0].id); setSelected(null); }}><Trash2 size={15}/> Delete this page</button></div>}
+          : <div className="layers-panel">
+            <div className="panel-heading"><div><h2>Layers</h2><p>{blocks.length} elements on this page.</p></div><button className="tiny-spark" title="Expand all layers" onClick={()=>setExpandedLayers({})}><ChevronDown size={15}/></button></div>
+            <div className="layer-tree">{(() => {
+              const renderLayer = (parentId = null, depth = 0) => blocks.filter(item => (item.parentId || null) === parentId).map(item => {
+                const children = blocks.filter(child => child.parentId === item.id);
+                const isExpanded = expandedLayers[item.id] !== false;
+                const name = library.flatMap(group => group.items).find(entry => entry.type === item.type)?.name || item.title || item.type;
+                return <div className="layer-node" key={item.id}>
+                  <div className={selected === item.id ? 'layer-row active' : 'layer-row'} style={{paddingLeft:10+depth*15}}>
+                    {children.length ? <button className="layer-expand" onClick={()=>setExpandedLayers(value=>({...value,[item.id]:!isExpanded}))}>{isExpanded?<ChevronDown size={13}/>:<ChevronRight size={13}/>}</button> : <span className="layer-spacer"/>}
+                    <button className="layer-select" onClick={()=>{setSelected(item.id);setMobilePanel('properties')}}><span className="layer-type-icon">{item.htmlTag ? '<'+item.htmlTag+'>' : '◇'}</span><span>{name}</span></button>
+                    <button className="layer-visibility" title="Select layer" onClick={()=>setSelected(item.id)}><Eye size={12}/></button>
+                  </div>
+                  {children.length>0 && isExpanded && <div className="layer-children">{renderLayer(item.id,depth+1)}</div>}
+                </div>;
+              });
+              const roots = renderLayer();
+              return roots.length ? roots : <div className="layers-empty"><Columns2 size={24}/><strong>No layers yet</strong><span>Add an element to see it here.</span></div>;
+            })()}</div>
+          </div>
         </aside>}
 
         <main className="canvas-area" onClick={() => setSelected(null)}>
