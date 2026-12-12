@@ -220,6 +220,12 @@ export default function App() {
   const [authPassword, setAuthPassword] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState('');
+  const [cloudProjects, setCloudProjects] = useState([]);
+  const [cloudProjectId, setCloudProjectId] = useState(null);
+  const [cloudLoading, setCloudLoading] = useState(false);
+  const [cloudSaving, setCloudSaving] = useState(false);
+  const [cloudMessage, setCloudMessage] = useState('');
+
 
   const pageWidth = activePage?.width || '100%';
   const setPageWidth = width => setPages(items => items.map(page => page.id === activePage?.id ? {...page,width:width==='100%'?'100%':Number(width)} : page));
@@ -253,6 +259,71 @@ export default function App() {
   };
   const signOut = () => { localStorage.removeItem('mavlo-auth-token'); setAuthToken(''); setAuthUser(null); };
 
+  const cloudRequest = async (path, options = {}) => {
+    const response = await fetch(API_BASE + path, {
+      ...options,
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + authToken, ...(options.headers || {}) }
+    });
+    const data = response.status === 204 ? {} : await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || 'Cloud request failed.');
+    return data;
+  };
+  const refreshCloudProjects = async () => {
+    if (!authToken) return;
+    setCloudLoading(true); setCloudMessage('');
+    try {
+      const data = await cloudRequest('/api/projects');
+      setCloudProjects(data.projects || []);
+    } catch (error) { setCloudMessage(error.message); }
+    finally { setCloudLoading(false); }
+  };
+  const saveProjectToCloud = async () => {
+    if (!authToken) { setShowAuth(true); setCloudMessage('Sign in to save websites to your Mavlo account.'); return; }
+    setCloudSaving(true); setCloudMessage('');
+    try {
+      const payload = { name: projectName.trim() || 'Untitled website', visibility: 'PRIVATE', document: { pages, activePageId } };
+      let data;
+      if (cloudProjectId) data = await cloudRequest('/api/projects/' + cloudProjectId, { method: 'PUT', body: JSON.stringify(payload) });
+      else data = await cloudRequest('/api/projects', { method: 'POST', body: JSON.stringify(payload) });
+      const id = data.project.id;
+      setCloudProjectId(id);
+      setCloudProjects(items => [data.project, ...items.filter(item => item.id !== id)]);
+      setCloudMessage('Saved to your Mavlo cloud.');
+      setSaved(true);
+    } catch (error) { setCloudMessage(error.message); }
+    finally { setCloudSaving(false); }
+  };
+  const openCloudProject = async (id) => {
+    setCloudLoading(true); setCloudMessage('');
+    try {
+      const data = await cloudRequest('/api/projects/' + id);
+      const document = data.project.document || {};
+      if (!Array.isArray(document.pages) || !document.pages.length) throw new Error('This cloud project has no valid pages.');
+      setPages(document.pages);
+      setActivePageId(document.activePageId || document.pages[0].id);
+      setProjectName(data.project.name);
+      setCloudProjectId(data.project.id);
+      setSelected(null); setPreview(false); setShowProjects(false);
+      setCloudMessage('Cloud project opened.');
+    } catch (error) { setCloudMessage(error.message); }
+    finally { setCloudLoading(false); }
+  };
+  const deleteCloudProject = async (id) => {
+    if (!window.confirm('Delete this cloud website permanently?')) return;
+    try {
+      await cloudRequest('/api/projects/' + id, { method: 'DELETE' });
+      setCloudProjects(items => items.filter(item => item.id !== id));
+      if (cloudProjectId === id) setCloudProjectId(null);
+      setCloudMessage('Cloud project deleted.');
+    } catch (error) { setCloudMessage(error.message); }
+  };
+
+  useEffect(() => {
+    if (!authUser || !authToken) { setCloudProjects([]); setCloudProjectId(null); return; }
+    refreshCloudProjects();
+  }, [authUser?.id, authToken]);
+
+
   const skipHistory = useRef(false);
   useEffect(() => {
     if (!historyReady.current) { historyReady.current=true; setHistory([JSON.stringify(pages)]); return; }
@@ -269,7 +340,7 @@ export default function App() {
   useEffect(() => { try { localStorage.setItem('mavlo-project-library', JSON.stringify(projectLibrary)); } catch { setStorageFull(true); } }, [projectLibrary]);
   const saveToProjectLibrary = () => { const record = { id: crypto.randomUUID(), name: projectName, pages, activePageId, updatedAt: Date.now() }; setProjectLibrary(items => [record, ...items.filter(item => item.name !== projectName)]); setSaved(true); };
   const openSavedProject = project => { setPages(project.pages); setActivePageId(project.activePageId || project.pages[0]?.id); setProjectName(project.name); setSelected(null); setShowProjects(false); };
-  const createNewProject = () => { const page = { id: crypto.randomUUID(), name: 'Home', blocks: [] }; setPages([page]); setActivePageId(page.id); setProjectName('Untitled website'); setSelected(null); setPreview(false); setShowProjects(false); };
+  const createNewProject = () => { const page = { id: crypto.randomUUID(), name: 'Home', blocks: [] }; setPages([page]); setActivePageId(page.id); setProjectName('Untitled website'); setCloudProjectId(null); setSelected(null); setPreview(false); setShowProjects(false); };
   const deleteSavedProject = id => setProjectLibrary(items => items.filter(item => item.id !== id));
   const exportWebsite = () => {
     const esc = value => String(value ?? '').replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
@@ -588,9 +659,12 @@ export default function App() {
         </div>
       </section></div>}
       {showProjects && <div className="projects-backdrop" onClick={()=>setShowProjects(false)}><section className="projects-dialog" onClick={e=>e.stopPropagation()}>
-        <div className="projects-dialog-head"><div><span className="eyebrow">MAVLO WORKSPACE</span><h2>Your websites</h2><p>Save, reopen and organise your website projects on this device.</p></div><button className="icon-button" onClick={()=>setShowProjects(false)}><X size={17}/></button></div>
+        <div className="projects-dialog-head"><div><span className="eyebrow">MAVLO WORKSPACE</span><h2>Your websites</h2><p>Save websites to your Mavlo account and open them on any device.</p></div><button className="icon-button" onClick={()=>setShowProjects(false)}><X size={17}/></button></div>
         <button className="new-project-card" onClick={createNewProject}><Plus size={20}/><span><strong>Create a new website</strong><small>Start with a fresh page and components.</small></span></button>
-        <div className="saved-project-list">{projectLibrary.length ? projectLibrary.map(project=><article className="saved-project-card" key={project.id}><button className="saved-project-open" onClick={()=>openSavedProject(project)}><span className="saved-project-thumb"><Globe2 size={22}/></span><span><strong>{project.name}</strong><small>{project.pages.length} pages · Updated {new Date(project.updatedAt).toLocaleDateString()}</small></span></button><button className="icon-button" title="Delete saved project" onClick={()=>deleteSavedProject(project.id)}><Trash2 size={15}/></button></article>) : <p className="empty-projects">No saved projects yet. Save this website to add it to your workspace.</p>}</div>
+        <div className="cloud-project-section"><div className="cloud-section-head"><strong>Cloud websites</strong><button className="preview-button" onClick={saveProjectToCloud} disabled={cloudSaving || !authUser}>{cloudSaving ? 'Saving…' : 'Save to cloud'}</button></div>
+          {!authUser ? <p className="empty-projects">Sign in to save and access websites across devices.</p> : cloudLoading ? <p className="empty-projects">Loading cloud websites…</p> : cloudProjects.length ? cloudProjects.map(project=><article className="saved-project-card cloud-project-card" key={project.id}><button className="saved-project-open" onClick={()=>openCloudProject(project.id)}><span className="saved-project-thumb"><Globe2 size={22}/></span><span><strong>{project.name}</strong><small>Cloud · Updated {new Date(project.updatedAt).toLocaleDateString()}</small></span></button><button className="icon-button" title="Delete cloud website" onClick={()=>deleteCloudProject(project.id)}><Trash2 size={15}/></button></article>) : <p className="empty-projects">No cloud websites yet. Save this website to your account.</p>}
+          {cloudMessage && <p className="cloud-message" role="status">{cloudMessage}</p>}
+        </div><div className="local-project-heading"><strong>Saved on this device</strong></div><div className="saved-project-list">{projectLibrary.length ? projectLibrary.map(project=><article className="saved-project-card" key={project.id}><button className="saved-project-open" onClick={()=>openSavedProject(project)}><span className="saved-project-thumb"><Globe2 size={22}/></span><span><strong>{project.name}</strong><small>{project.pages.length} pages · Updated {new Date(project.updatedAt).toLocaleDateString()}</small></span></button><button className="icon-button" title="Delete saved project" onClick={()=>deleteSavedProject(project.id)}><Trash2 size={15}/></button></article>) : <p className="empty-projects">No saved projects yet. Save this website to add it to your workspace.</p>}</div>
       </section></div>}
       {showHelp && <div className="help-backdrop" onClick={()=>setShowHelp(false)}><section className="help-dialog" onClick={e=>e.stopPropagation()}><div className="help-head"><div><span className="eyebrow">MAVLO ELEMENT GUIDE</span><h2>HTML elements</h2><p>What each element does and when to use it.</p></div><button className="icon-button" onClick={()=>setShowHelp(false)}><X size={18}/></button></div><div className="help-grid">{library.flatMap(group=>group.items.map(item=><article className="help-item" key={item.type}><code>{'<'+item.type.slice(5)+'>'}</code><strong>{item.name}</strong><p>{item.hint}</p></article>))}</div></section></div>}
       <div className="workspace">
