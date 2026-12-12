@@ -249,6 +249,8 @@ export default function App() {
   const [billingMode, setBillingMode] = useState('disabled');
   const [billingBusy, setBillingBusy] = useState('');
   const [billingMessage, setBillingMessage] = useState('');
+  const [testCheckout, setTestCheckout] = useState(null);
+  const [testPaymentResult, setTestPaymentResult] = useState(null);
 
 
 
@@ -351,13 +353,22 @@ export default function App() {
     finally { setBillingBusy(''); }
   };
   const startTestPurchase = async (planId) => {
-    setBillingBusy(planId); setBillingMessage('');
+    setBillingBusy(planId); setBillingMessage(''); setTestPaymentResult(null);
     try {
       const checkout = await cloudRequest('/api/billing/checkout', { method: 'POST', body: JSON.stringify({ planId }) });
-      const completed = await cloudRequest('/api/billing/test/complete', { method: 'POST', body: JSON.stringify({ reference: checkout.payment.reference }) });
-      setAuthUser(completed.user);
-      setBillingMessage(completed.message + ' This was a simulated test purchase; no money was charged.');
+      const selectedPlan = billingPlans.find(plan => plan.id === planId);
+      setTestCheckout({ ...checkout.payment, plan: selectedPlan, session: checkout.session || null });
     } catch (error) { setBillingMessage(error.message); }
+    finally { setBillingBusy(''); }
+  };
+  const confirmTestPayment = async () => {
+    if (!testCheckout?.reference) return;
+    setBillingBusy('paying'); setBillingMessage('');
+    try {
+      const completed = await cloudRequest('/api/billing/test/complete', { method: 'POST', body: JSON.stringify({ reference: testCheckout.reference }) });
+      setAuthUser(completed.user);
+      setTestPaymentResult({ success: true, message: completed.message, reference: testCheckout.reference });
+    } catch (error) { setTestPaymentResult({ success: false, message: error.message }); }
     finally { setBillingBusy(''); }
   };
   const refreshCloudProjects = async () => {
@@ -767,6 +778,23 @@ export default function App() {
         {billingBusy==='plans' ? <p className="empty-projects">Loading plans…</p> : <div className="premium-plans">{billingPlans.map(plan=><article className="premium-plan" key={plan.id}><div><strong>{plan.name}</strong><small>{plan.days} days of Premium</small></div><div className="premium-price">{billingMode==='test' ? 'TEST' : 'Coming soon'}</div><button className="publish-button" disabled={billingMode!=='test'||!!billingBusy} onClick={()=>startTestPurchase(plan.id)}>{billingBusy===plan.id?'Processing…':billingMode==='test'?'Simulate purchase':'Unavailable'}</button></article>)}</div>}
         {billingMode!=='test' && !billingMessage && <p className="billing-muted">Real payments are not connected yet. Mavlo is waiting for an approved merchant account and payment provider.</p>}
         {billingMessage && <p className={billingMessage.toLowerCase().includes('successful')||billingMessage.toLowerCase().includes('activated')?'admin-notice':'auth-error'}>{billingMessage}</p>}
+      </section></div>}
+      {testCheckout && <div className="help-backdrop test-checkout-backdrop" onClick={()=>{if(!billingBusy)setTestCheckout(null);}}><section className="test-checkout-dialog" onClick={e=>e.stopPropagation()}>
+        <div className="test-checkout-top"><div className="test-checkout-brand"><span className="test-checkout-mark">M</span><div><strong>Mavlo Checkout</strong><small>Secure demo payment</small></div></div><span className="test-mode-pill">TEST MODE</span></div>
+        {!testPaymentResult ? <>
+          <div className="test-checkout-title"><span className="eyebrow">ORDER SUMMARY</span><h2>Complete your purchase</h2><p>This is a simulated checkout. No real payment details are requested.</p></div>
+          <div className="test-order-row"><div><strong>{testCheckout.plan?.name || 'Mavlo Premium'}</strong><small>{testCheckout.plan?.days || ''} days of Premium · No Watermark included</small></div><strong className="test-order-price">TEST PURCHASE</strong></div>
+          <div className="test-card-preview"><div className="test-card-heading"><span>DEMO CARD</span><span>•••</span></div><strong>4242&nbsp; 4242&nbsp; 4242&nbsp; 4242</strong><div className="test-card-footer"><span>TEST CUSTOMER</span><span>12/30</span></div></div>
+          <p className="test-card-caption"><ShieldCheck size={14}/> Demo card only — these are not real card details.</p>
+          <button className="publish-button test-pay-button" disabled={!!billingBusy} onClick={confirmTestPayment}>{billingBusy==='paying'?'Processing demo payment…':'Pay securely (simulate)'}</button>
+          <button className="test-cancel-button" disabled={!!billingBusy} onClick={()=>setTestCheckout(null)}>Cancel checkout</button>
+        </> : <div className="test-payment-result">
+          <span className={testPaymentResult.success?'test-result-icon success':'test-result-icon failed'}>{testPaymentResult.success?<Check size={28}/>:<X size={28}/>}</span>
+          <h2>{testPaymentResult.success?'Payment successful!':'Payment could not be completed'}</h2>
+          <p>{testPaymentResult.success?'Your simulated payment was approved. Premium and No Watermark are now active on your account.':testPaymentResult.message}</p>
+          {testPaymentResult.success&&<div className="test-receipt"><span>DEMO TRANSACTION</span><strong>{testPaymentResult.reference}</strong><small>No money was charged.</small></div>}
+          <button className="publish-button test-pay-button" onClick={()=>{setTestCheckout(null);setTestPaymentResult(null);}}> {testPaymentResult.success?'Done':'Close'} </button>
+        </div>}
       </section></div>}
       {showRedeem && <div className="help-backdrop" onClick={()=>setShowRedeem(false)}><section className="auth-dialog" onClick={e=>e.stopPropagation()}><div className="help-head"><div><span className="eyebrow">MAVLO REWARDS</span><h2>Redeem a code</h2><p>Unlock Premium or no-watermark access.</p></div><button className="icon-button" onClick={()=>setShowRedeem(false)}><X size={18}/></button></div><form className="auth-form" onSubmit={redeemRewardCode}><label>Reward code<input value={redeemValue} onChange={e=>setRedeemValue(e.target.value.toUpperCase())} placeholder="MAVLO-XXXXXXXXXX" required maxLength={64}/></label>{redeemMessage&&<p className="auth-error">{redeemMessage}</p>}<button className="publish-button auth-submit" type="submit" disabled={redeemBusy}>{redeemBusy?'Redeeming…':'Redeem code'}</button></form></section></div>}
       {showAuth && <div className="help-backdrop" onClick={()=>setShowAuth(false)}><section className="auth-dialog" onClick={e=>e.stopPropagation()}>
