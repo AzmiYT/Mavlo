@@ -142,3 +142,75 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid #655
 .site-block{position:relative;box-sizing:border-box}
 .site-block.is-selected{z-index:5}
 .block-textBox{position:absolute!important}
+
+
+/* Mavlo Studio visual editor refresh */
+:root{--radius-xs:8px;--radius-sm:12px;--radius-md:16px;--radius-lg:22px;--radius-xl:28px}
+button,input,textarea,select{border-radius:10px}
+.topbar,.left-panel,.right-panel,.projects-dialog,.projects-dialog-head,.saved-project-card,.page-row,.element-card,.tip-card,.property-section,.selected-summary,.help-dialog,.help-item{border-radius:14px}
+.topbar{border-radius:0 0 16px 16px}
+.left-panel,.right-panel{overflow:hidden}
+.icon-button,.preview-button,.publish-button,.add-page,.property-actions button,.canvas-tools button{border-radius:11px;transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease}
+button:hover{transition:all .18s ease}
+.element-groups{overflow:auto;padding:4px 12px 18px}
+.element-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.element-card{min-height:112px;padding:9px 7px;display:flex;flex-direction:column;align-items:stretch;gap:6px;text-align:left;border:1px solid #ececf2;background:#fff;overflow:hidden}
+.element-card:hover{border-color:#bcb4ff;background:#faf9ff;transform:translateY(-2px);box-shadow:0 7px 18px #5145a10e}
+.element-card-name{font-size:11px;font-weight:700;color:#363747}
+.element-card small{font-size:9px;line-height:1.35;color:#9699a5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.element-thumb{height:49px;width:100%;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;border-radius:9px;background:linear-gradient(135deg,#f6f5ff,#f0f1f7);border:1px solid #eeedf5}
+.element-thumb:before,.element-thumb:after,.element-thumb i,.element-thumb b,.element-thumb em{content:"";display:block;position:absolute;border-radius:4px;background:#b7b2d9}
+.element-thumb:before{width:58%;height:5px;top:11px;left:12%}
+.element-thumb:after{width:38%;height:4px;top:21px;left:12%;background:#d3d0e6}
+.element-thumb i{width:23%;height:18px;right:12%;bottom:7px;background:#d7d2f3;border-radius:5px}
+.element-thumb b{width:35%;height:4px;bottom:9px;left:12%;background:#a59bdc}
+.element-thumb em{display:none}
+.thumb-div,.thumb-section,.thumb-main,.thumb-header,.thumb-nav,.thumb-footer,.thumb-form{background:linear-gradient(135deg,#f6f5ff,#f0f1f7)}
+.thumb-div:before,.thumb-section:before,.thumb-main:before,.thumb-form:before{inset:7px;border:1px dashed #a9a2d1;background:transparent;width:auto;height:auto}
+.thumb-div:after,.thumb-section:after,.thumb-main:after,.thumb-form:after{width:35%;top:18px;left:15px}
+.thumb-h1:before,.thumb-h2:before,.thumb-h3:before{height:8px;width:68%;top:12px;background:#8d83cf}
+.thumb-h1:after,.thumb-h2:after,.thumb-h3:after{top:27px;width:48%}
+.thumb-img:before,.thumb-video:before,.thumb-figure:before{inset:5px 30% 5px 5px;width:auto;height:auto;background:#d6d2ee;border-radius:6px}
+.thumb-img:after,.thumb-video:after,.thumb-figure:after{width:22%;height:5px;right:5px;top:17px}
+.thumb-button:before,.thumb-a:before{width:48%;height:17px;left:26%;top:15px;background:#877bd0;border-radius:7px}
+.thumb-button:after,.thumb-a:after{display:none}
+.thumb-input:before,.thumb-textarea:before,.thumb-select:before{width:78%;height:24px;left:11%;top:12px;border:1px solid #c8c4df;background:#fff}
+.thumb-textarea:before{height:30px}
+.thumb-hr:before{width:80%;height:1px;left:10%;top:24px}
+.thumb-hr:after{display:none}
+.html-canvas-element{box-sizing:border-box;min-width:100%;min-height:100%;position:relative;border-radius:inherit;overflow:visible}
+.html-canvas-element p{margin:8px 0;color:inherit}
+.html-frame-element{border:1px dashed #b9b4d8!important;box-shadow:0 1px 3px #17132c08}
+.html-tag-label{position:absolute;top:-10px;left:9px;background:#eeeafd;color:#7669b9;border-radius:5px;padding:2px 6px;font:600 9px ui-monospace,monospace}
+.html-frame-children{position:relative;min-height:70px;border-radius:9px;background:#ffffff80;display:block}
+.html-frame-children>small{display:block;padding:15px;color:#aaa5bf;font-size:10px}
+.html-image-preview,.html-media-preview{width:100%;height:140px;border-radius:10px;background:#f0eff7;display:flex;align-items:center;justify-content:center;color:#918bac;overflow:hidden}
+.html-image-preview img{width:100%;height:100%;object-fit:cover}
+.html-image-preview span{display:flex;flex-direction:column;align-items:center;gap:7px;font-size:11px}
+.html-media-preview{background:#242332;color:white;flex-direction:column;gap:8px}
+.html-media-preview span{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#7669d9}
+.html-preview-button{background:#6557e8;color:white;border:0;border-radius:9px;padding:10px 18px}
+.website-page{position:relative;min-height:1100px;overflow:visible;border-radius:14px}
+.page-stage{overflow:auto}
+.site-block:has(.html-canvas-element){position:absolute!important;margin:0!important;max-width:none!important;min-width:0}
+.site-block:has(.html-canvas-element).is-selected{outline:2px solid #7769ed;outline-offset:2px;border-radius:5px}
+.site-block:has(.html-canvas-element) .html-canvas-element{cursor:move}
+.site-block:has(.html-canvas-element) input,.site-block:has(.html-canvas-element) textarea,.site-block:has(.html-canvas-element) select{max-width:100%;border:1px solid #dedde8;padding:9px;background:#fff}
+.help-backdrop{position:fixed;inset:0;z-index:30;background:#17152566;backdrop-filter:blur(7px);display:grid;place-items:center;padding:24px;animation:mavloFade .18s ease}
+.help-dialog{width:min(780px,96vw);max-height:84vh;background:white;padding:24px;box-shadow:0 25px 90px #17152535;display:flex;flex-direction:column;gap:18px;animation:mavloRise .22s ease}
+.help-head{display:flex;justify-content:space-between;align-items:flex-start}
+.help-head h2{margin:5px 0;font:800 23px Manrope,sans-serif}
+.help-head p{margin:0;color:#858595;font-size:12px}
+.help-grid{overflow:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:2px}
+.help-item{padding:13px;border:1px solid #ecebf2;background:#fbfbfd}
+.help-item code{display:inline-block;padding:4px 6px;border-radius:6px;background:#f0edff;color:#7568bd;font-size:10px}
+.help-item strong{display:block;margin-top:9px;font-size:12px}
+.help-item p{margin:5px 0 0;color:#8b8c99;font-size:11px;line-height:1.45}
+.element-card,.help-item,.property-section,.page-row,.saved-project-card,.projects-dialog{animation:mavloFade .24s ease both}
+.site-block{transition:outline-color .16s ease,box-shadow .16s ease}
+.site-block.is-selected{animation:mavloSelect .2s ease}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #8a7cf0;outline-offset:2px}
+@keyframes mavloFade{from{opacity:0}to{opacity:1}}
+@keyframes mavloRise{from{opacity:0;transform:translateY(10px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes mavloSelect{from{box-shadow:0 0 0 0 #7669ed00}to{box-shadow:0 0 0 3px #7669ed18}}
+@media(max-width:760px){.help-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.help-dialog{padding:16px}.element-card small{display:none}}
