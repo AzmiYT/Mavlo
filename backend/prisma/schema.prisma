@@ -14,7 +14,12 @@ enum UserRole {
   OWNER
 }
 
-enum RewardType {\n  PREMIUM_DAYS\n  NO_WATERMARK_DAYS\n}\n\nenum ProjectVisibility {
+enum RewardType {
+  PREMIUM_DAYS
+  NO_WATERMARK_DAYS
+}
+
+enum ProjectVisibility {
   PRIVATE
   UNLISTED
   PUBLIC
@@ -27,10 +32,12 @@ model User {
   passwordHash String
   role         UserRole  @default(USER)
   premiumUntil DateTime?
+  noWatermarkUntil DateTime?
   suspendedAt  DateTime?
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
   projects     Project[]
+  redemptions  CodeRedemption[]
 }
 
 model Project {
