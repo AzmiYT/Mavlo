@@ -59,7 +59,7 @@ const hasNoWatermark = user => hasPremium(user) || Boolean(user.noWatermarkUntil
 const publicUser = user => ({ id: user.id, email: user.email, username: user.username, role: user.role, premiumUntil: user.premiumUntil, premiumForever: user.premiumForever, isPremium: hasPremium(user), noWatermarkUntil: user.noWatermarkUntil, hasNoWatermark: hasNoWatermark(user) });
 
 
-const PAYMENT_MODE = process.env.PAYMENTS_MODE || 'disabled';
+const PAYMENT_MODE = process.env.PAYMENTS_MODE || 'test';
 // These amounts are deliberately tiny TEST values. Replace with approved prices before enabling a live provider.
 const PAYMENT_PLANS = {
   'premium-monthly': { name: 'Premium Monthly', days: 30, amountKobo: 100, currency: 'NGN' },
