@@ -568,7 +568,7 @@ export default function App() {
               const roots = renderLayer();
               return roots.length ? roots : <div className="layers-empty"><Columns2 size={24}/><strong>No layers yet</strong><span>Add an element to see it here.</span></div>;
             })()}</div>
-          </div>
+          </div>}
         </aside>}
 
         <main className="canvas-area" onClick={() => setSelected(null)}>
