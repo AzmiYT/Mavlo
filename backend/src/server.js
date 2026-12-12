@@ -3,7 +3,8 @@ import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import bcrypt from 'bcryptjs';
-import jwt from 'jsonwebtoken';\nimport { randomBytes } from 'node:crypto';
+import jwt from 'jsonwebtoken';
+import { randomBytes } from 'node:crypto';
 import { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 
@@ -180,8 +181,11 @@ app.get('/api/admin/overview', requireAuth, requireRole('ADMIN', 'OWNER'), async
       prisma.user.count(), prisma.project.count(),
       prisma.project.count({ where: { visibility: 'PUBLIC', publishedAt: { not: null } } }),
       prisma.user.count({ where: { suspendedAt: { not: null } } }),
+      prisma.user.count({ where: { premiumUntil: { gt: new Date() } } }),
+      prisma.user.count({ where: { noWatermarkUntil: { gt: new Date() } } }),
+      prisma.premiumCode.count(), prisma.codeRedemption.count(),
     ]);
-    res.json({ stats: { users, projects, publicProjects, suspendedUsers } });
+    res.json({ stats: { users, projects, publicProjects, suspendedUsers, premiumUsers, noWatermarkUsers, codes, redemptions } });
   } catch (error) { next(error); }
 });
 
@@ -202,7 +206,9 @@ app.patch('/api/admin/users/:id', requireAuth, requireRole('OWNER'), async (req,
     const input = z.object({ suspended: z.boolean().optional(), role: z.enum(['USER','MODERATOR','ADMIN']).optional(), premiumDays: z.number().int().min(0).max(3650).optional(), noWatermarkDays: z.number().int().min(0).max(3650).optional() }).refine(value => Object.keys(value).length > 0).parse(req.body);
     const target = await prisma.user.findUnique({ where: { id: req.params.id } });
     if (!target) return res.status(404).json({ error: 'User not found.' });
-    if (target.role === 'OWNER') return res.status(403).json({ error: 'The owner account cannot be modified here.' });\n    const now = new Date();\n    const addDays = (current, days) => days === undefined ? undefined : days === 0 ? null : new Date(Math.max(now.getTime(), current?.getTime() || 0) + days * 86400000);
+    if (target.role === 'OWNER') return res.status(403).json({ error: 'The owner account cannot be modified here.' });
+    const now = new Date();
+    const addDays = (current, days) => days === undefined ? undefined : days === 0 ? null : new Date(Math.max(now.getTime(), current?.getTime() || 0) + days * 86400000);
     const user = await prisma.user.update({
       where: { id: target.id },
       data: { ...(input.suspended !== undefined ? { suspendedAt: input.suspended ? new Date() : null } : {}), ...(input.role ? { role: input.role } : {}), ...(input.premiumDays !== undefined ? { premiumUntil: addDays(target.premiumUntil, input.premiumDays) } : {}), ...(input.noWatermarkDays !== undefined ? { noWatermarkUntil: addDays(target.noWatermarkUntil, input.noWatermarkDays) } : {}) },
@@ -287,8 +293,10 @@ app.post('/api/codes/redeem', requireAuth, async (req, res, next) => {
     res.json({ success: true, ...result });
   } catch (error) { next(error); }
 });
-\napp.use((error, _req, res, _next) => {
-  if (error.status) return res.status(error.status).json({ error: error.message });\n  if (error instanceof z.ZodError) return res.status(400).json({ error: 'Invalid input.', details: error.issues });
+
+app.use((error, _req, res, _next) => {
+  if (error.status) return res.status(error.status).json({ error: error.message });
+  if (error instanceof z.ZodError) return res.status(400).json({ error: 'Invalid input.', details: error.issues });
   if (error.code === 'P2002') return res.status(409).json({ error: 'That email or username is already in use.' });
   console.error(error);
   res.status(500).json({ error: 'An unexpected server error occurred.' });
