@@ -47,7 +47,7 @@ const library = [
     { type: 'html-li', name: 'List item', hint: 'An item inside a list.' },
     { type: 'html-hr', name: 'Divider', hint: 'A thematic break between content.' },
   ]},
-  { group: 'More HTML elements', items: ['article','aside','address','details','summary','dialog','data','time','abbr','cite','dfn','kbd','samp','var','sub','sup','u','s','del','ins','bdi','bdo','wbr','ruby','rt','rp','q','dl','dt','dd','menu','search','picture','source','track','map','area','canvas','svg','math','iframe','object','embed','param','audio','datalist','fieldset','legend','meter','progress','output','optgroup','option','table','caption','colgroup','col','thead','tbody','tfoot','tr','th','td','template','slot','hgroup','dialog','portal'].map(tag => ({type:'html-'+tag,name:'<'+tag+'>',hint:'HTML '+tag+' element.'}))},
+  { group: 'More HTML elements', items: ['article','aside','address','details','summary','dialog','data','time','abbr','cite','dfn','kbd','samp','var','sub','sup','u','s','del','ins','bdi','bdo','wbr','ruby','rt','rp','q','dl','dt','dd','menu','search','picture','source','track','map','area','canvas','svg','math','iframe','object','embed','param','audio','datalist','fieldset','legend','meter','progress','output','optgroup','option','table','caption','colgroup','col','thead','tbody','tfoot','tr','th','td','template','slot','hgroup','portal','h4','h5','h6','code','figcaption','noscript','base','link','meta','title','html','head','body','style'].filter(tag=>!['div','section','main','header','nav','footer','h1','h2','h3','p','span','blockquote','pre','img','video','figure','button','a','input','textarea','select','label','form','ul','ol','li','hr'].includes(tag)).map(tag => ({type:'html-'+tag,name:'<'+tag+'>',hint:'HTML '+tag+' element.'}))},
 ];
 
 const makeBlock = (type) => {
@@ -79,7 +79,7 @@ const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
 
 function Block({ block, selected, onSelect, onEdit, preview, onDragStart, onDrop, dragging, children }) {
   const isHtmlElement = block.type.startsWith('html-');
-  const common = { draggable: !preview && block.type !== 'textBox' && !isHtmlElement, onDragStart: (event) => onDragStart(event, block.id), onDragOver: (event) => event.preventDefault(), onDrop: (event) => { event.preventDefault(); event.stopPropagation(); onDrop(block.id); }, className: `site-block block-${block.type} motion-${block.animation || 'none'} ${selected && !preview ? 'is-selected' : ''} ${dragging ? 'is-dragging' : ''}`, style: { ...(block.importedStyle ? Object.fromEntries(block.importedStyle.split(';').map(part=>part.trim()).filter(Boolean).map(part=>{const at=part.indexOf(':');return at>0?[part.slice(0,at).trim().replace(/-([a-z])/g,(_,c)=>c.toUpperCase()),part.slice(at+1).trim()]:['',''];}).filter(([key])=>key)) : {}), color: block.color || undefined, backgroundColor: block.backgroundColor || undefined, textAlign: block.textAlign || undefined, width: block.width ? `${block.width}px` : undefined, height: block.height ? `${block.height}px` : undefined, maxWidth: '100%', ...(block.type.startsWith('html-') ? { position:'absolute', left:block.x ?? 48, top:block.y ?? 48, zIndex:block.zIndex ?? 1, cursor:'move' } : {}) }, onPointerDown: event => {
+  const common = { draggable: !preview && block.type !== 'textBox' && !isHtmlElement, onDragStart: (event) => onDragStart(event, block.id), onDragOver: (event) => event.preventDefault(), onDrop: (event) => { event.preventDefault(); event.stopPropagation(); onDrop(block.id); }, className: `site-block block-${block.type} motion-${block.animation || 'none'} ${selected && !preview ? 'is-selected' : ''} ${dragging ? 'is-dragging' : ''}`, style: { ...(block.importedStyle ? Object.fromEntries(block.importedStyle.split(';').map(part=>part.trim()).filter(Boolean).map(part=>{const at=part.indexOf(':');return at>0?[part.slice(0,at).trim().replace(/-([a-z])/g,(_,c)=>c.toUpperCase()),part.slice(at+1).trim()]:['',''];}).filter(([key])=>key)) : {}), color: block.color || undefined, backgroundColor: block.backgroundColor || undefined, textAlign: block.textAlign || undefined, width: block.width ? `${block.width}px` : undefined, height: block.height ? `${block.height}px` : undefined, maxWidth: '100%', ...(block.type.startsWith('html-') ? { position:block.isImported?'relative':'absolute', left:block.x ?? (block.isImported?0:48), top:block.y ?? (block.isImported?0:48), zIndex:block.zIndex ?? 1, cursor:'move' } : {}) }, onPointerDown: event => {
     if (preview || !isHtmlElement || event.button !== 0 || event.target.closest('input,textarea,select,button,a,.html-resize-handle')) return;
     event.preventDefault(); event.stopPropagation();
     const sx=event.clientX, sy=event.clientY, ox=block.x??48, oy=block.y??48;
@@ -493,7 +493,8 @@ export default function App() {
         const children = blocks.filter(item => item.parentId === b.id).map(renderBlock).join('');
         if (b.type.startsWith('html-')) {
           const tag = b.htmlTag || b.type.slice(5);
-          const attrs = styleOf(b) ? ' style="'+styleOf(b)+'"' : '';
+          const safeAttrs = Object.entries(b.htmlAttributes || {}).filter(([name])=>!/^on/i.test(name) && !['dangerouslySetInnerHTML','srcdoc','nonce','integrity','style'].includes(name)).map(([name,value])=>{const attrName=name==='className'?'class':name==='htmlFor'?'for':name;return ' '+attrName+'="'+esc(value)+'"';}).join('');
+          const attrs = safeAttrs + (styleOf(b) ? ' style="'+styleOf(b)+'"' : '');
           const voidTags = new Set(['area','base','br','col','embed','hr','img','input','link','meta','param','source','track','wbr']);
           const content = tag === 'img' ? '<img src="'+esc(b.imageUrl||'')+'" alt="'+esc(b.title||'')+'" style="display:block;max-width:100%;width:100%;height:auto;object-fit:'+esc(b.imageFit||'cover')+'">' :
             tag === 'input' ? '<input type="'+esc(b.inputType||'text')+'" placeholder="'+esc(b.placeholder||'')+'">' :
@@ -575,7 +576,7 @@ export default function App() {
         const key=name==='class'?'className':name==='for'?'htmlFor':name==='tabindex'?'tabIndex':name;
         htmlAttributes[key]=attr.value;
       }
-      const block={...base,htmlTag:tag,parentId:parentId||undefined,title:value||base.title||tag,text:rawText||base.text||'',htmlText:rawText,htmlAttributes,importedStyle:style||undefined,href:node.getAttribute('href')||undefined,imageUrl:node.getAttribute('src')||undefined,videoUrl:node.getAttribute('src')||undefined,placeholder:node.getAttribute('placeholder')||undefined,inputType:node.getAttribute('type')||undefined, x:48,y:48};
+      const block={...base,htmlTag:tag,isImported:true,parentId:parentId||undefined,title:value||base.title||tag,text:rawText||base.text||'',htmlText:rawText,htmlAttributes,importedStyle:style||undefined,href:node.getAttribute('href')||undefined,imageUrl:node.getAttribute('src')||undefined,videoUrl:node.getAttribute('src')||undefined,placeholder:node.getAttribute('placeholder')||undefined,inputType:node.getAttribute('type')||undefined,width:undefined,height:undefined,x:0,y:0};
       if (tag==='img') block.title=node.getAttribute('alt')||'Imported image';
       imported.push(block);
       [...node.children].forEach(child=>build(child,block.id));
