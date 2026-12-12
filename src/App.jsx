@@ -244,6 +244,11 @@ export default function App() {
   const [redeemValue, setRedeemValue] = useState('');
   const [redeemMessage, setRedeemMessage] = useState('');
   const [redeemBusy, setRedeemBusy] = useState(false);
+  const [showPremium, setShowPremium] = useState(false);
+  const [billingPlans, setBillingPlans] = useState([]);
+  const [billingMode, setBillingMode] = useState('disabled');
+  const [billingBusy, setBillingBusy] = useState('');
+  const [billingMessage, setBillingMessage] = useState('');
 
 
 
@@ -333,6 +338,27 @@ export default function App() {
     const data = response.status === 204 ? {} : await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || 'Cloud request failed.');
     return data;
+  };
+  const openPremium = async () => {
+    if (!authToken) { setAuthError('Sign in to view Premium plans.'); setShowAuth(true); return; }
+    setShowPremium(true); setBillingMessage(''); setBillingBusy('plans');
+    try {
+      const response = await fetch(API_BASE + '/api/billing/plans');
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'Unable to load Premium plans.');
+      setBillingPlans(data.plans || []); setBillingMode(data.mode || 'disabled');
+    } catch (error) { setBillingMessage(error.message); }
+    finally { setBillingBusy(''); }
+  };
+  const startTestPurchase = async (planId) => {
+    setBillingBusy(planId); setBillingMessage('');
+    try {
+      const checkout = await cloudRequest('/api/billing/checkout', { method: 'POST', body: JSON.stringify({ planId }) });
+      const completed = await cloudRequest('/api/billing/test/complete', { method: 'POST', body: JSON.stringify({ reference: checkout.payment.reference }) });
+      setAuthUser(completed.user);
+      setBillingMessage(completed.message + ' This was a simulated test purchase; no money was charged.');
+    } catch (error) { setBillingMessage(error.message); }
+    finally { setBillingBusy(''); }
   };
   const refreshCloudProjects = async () => {
     if (!authToken) return;
@@ -710,7 +736,7 @@ export default function App() {
       <header className="topbar">
         <div className="brand"><img className="brand-mark-image" src={import.meta.env.BASE_URL+'mavlo-studio-mark.svg'} alt="Mavlo Studio"/> <span>mavlo</span><span className="studio-label">STUDIO</span></div>
         <div className="project-title"><span className="status-dot"/>{renamingProject ? <input className="project-name-input" value={projectName} autoFocus onChange={e=>setProjectName(e.target.value)} onBlur={()=>setRenamingProject(false)} onKeyDown={e=>{if(e.key==="Enter")setRenamingProject(false)}}/> : <button className="project-name-button" onClick={()=>setRenamingProject(true)}>{projectName}<ChevronDown size={14}/></button>}<span className="save-status">{storageFull ? 'Not saved: browser storage is full' : saved ? 'Saved on this device' : 'Saving…'}</span></div>
-        <div className="top-actions"><button className="preview-button account-trigger" onClick={()=>authUser ? signOut() : (setAuthError(''),setShowAuth(true))}>{authUser ? authUser.username + ' · Sign out' : 'Sign in'}</button>{authUser && <button className="preview-button" onClick={()=>{setRedeemMessage('');setShowRedeem(true);}}>Redeem code</button>}{authUser && ['ADMIN','OWNER'].includes(authUser.role) && <button className="preview-button admin-trigger" onClick={openAdminDashboard}>Admin</button>}<button className="preview-button mavlo-search-trigger" onClick={()=>setShowMavloSearch(true)}><Search size={15}/> Search</button><button className="preview-button" onClick={()=>{saveToProjectLibrary();setShowProjects(true);}}>Projects</button>
+        <div className="top-actions"><button className="preview-button account-trigger" onClick={()=>authUser ? signOut() : (setAuthError(''),setShowAuth(true))}>{authUser ? authUser.username + ' · Sign out' : 'Sign in'}</button>{authUser && <button className="preview-button" onClick={openPremium}>Premium</button>}{authUser && <button className="preview-button" onClick={()=>{setRedeemMessage('');setShowRedeem(true);}}>Redeem code</button>}{authUser && ['ADMIN','OWNER'].includes(authUser.role) && <button className="preview-button admin-trigger" onClick={openAdminDashboard}>Admin</button>}<button className="preview-button mavlo-search-trigger" onClick={()=>setShowMavloSearch(true)}><Search size={15}/> Search</button><button className="preview-button" onClick={()=>{saveToProjectLibrary();setShowProjects(true);}}>Projects</button>
           <button className="icon-button" title="Undo (Ctrl+Z)" onClick={undo} disabled={historyIndex===0}><Undo2 size={17}/></button>
           <button className="icon-button" title="Redo (Ctrl+Y)" onClick={redo} disabled={historyIndex>=history.length-1}><Redo2 size={17}/></button>
           <span className="top-divider"/>
@@ -733,6 +759,14 @@ export default function App() {
           {generatedCodes.length>0&&<div className="generated-codes"><strong>New codes — copy and store these now</strong><button className="preview-button" onClick={()=>navigator.clipboard?.writeText(generatedCodes.map(item=>item.code).join('\n'))}>Copy all</button>{generatedCodes.map(item=><code key={item.id}>{item.code}</code>)}</div>}
           <h3 className="admin-code-list-title">Existing codes</h3><div className="admin-user-list">{adminCodes.map(code=><article className="admin-user-row" key={code.id}><div className="admin-user-main"><strong>{code.code}</strong><span>{code.rewardType==='PREMIUM_DAYS'?'Premium':'No watermark'} · {code.rewardDays} days</span><small>{code.redemptionCount}/{code.maxRedemptions} used{code.expiresAt?' · Expires '+new Date(code.expiresAt).toLocaleDateString():''}{code.disabledAt?' · Disabled':''}</small></div><div className="admin-user-actions"><button className="admin-action-button" onClick={()=>navigator.clipboard?.writeText(code.code)}>Copy</button><button className="admin-action-button" onClick={()=>toggleRewardCode(code)}>{code.disabledAt?'Enable':'Disable'}</button></div></article>)}</div></div>}
         <div className="admin-foot"><span>Signed in as {authUser?.username} · {authUser?.role}</span><span>Owner-only controls are protected by the API.</span></div>
+      </section></div>}
+      {showPremium && <div className="help-backdrop" onClick={()=>setShowPremium(false)}><section className="premium-dialog" onClick={e=>e.stopPropagation()}>
+        <div className="help-head"><div><span className="eyebrow">UPGRADE YOUR WORKSPACE</span><h2>Mavlo Premium</h2><p>Unlock Premium access for your account.</p></div><button className="icon-button" onClick={()=>setShowPremium(false)}><X size={18}/></button></div>
+        <div className="premium-status"><span className="premium-status-dot"/><div><strong>{authUser?.premiumForever ? 'Premium · Lifetime' : authUser?.premiumUntil && new Date(authUser.premiumUntil)>new Date() ? 'Premium active' : 'Free plan'}</strong><small>{authUser?.premiumForever ? 'Your account has permanent Premium.' : authUser?.premiumUntil && new Date(authUser.premiumUntil)>new Date() ? 'Your access expires '+new Date(authUser.premiumUntil).toLocaleDateString()+'.' : 'Choose a plan to upgrade.'}</small></div></div>
+        {billingMode==='test' && <div className="billing-test-notice"><strong>TEST MODE</strong><span>Purchases are simulated. No real money is collected. Prices below are placeholders.</span></div>}
+        {billingBusy==='plans' ? <p className="empty-projects">Loading plans…</p> : <div className="premium-plans">{billingPlans.map(plan=><article className="premium-plan" key={plan.id}><div><strong>{plan.name}</strong><small>{plan.days} days of Premium</small></div><div className="premium-price">{billingMode==='test' ? 'TEST' : 'Coming soon'}</div><button className="publish-button" disabled={billingMode!=='test'||!!billingBusy} onClick={()=>startTestPurchase(plan.id)}>{billingBusy===plan.id?'Processing…':billingMode==='test'?'Simulate purchase':'Unavailable'}</button></article>)}</div>}
+        {billingMode!=='test' && !billingMessage && <p className="billing-muted">Real payments are not connected yet. Mavlo is waiting for an approved merchant account and payment provider.</p>}
+        {billingMessage && <p className={billingMessage.toLowerCase().includes('successful')||billingMessage.toLowerCase().includes('activated')?'admin-notice':'auth-error'}>{billingMessage}</p>}
       </section></div>}
       {showRedeem && <div className="help-backdrop" onClick={()=>setShowRedeem(false)}><section className="auth-dialog" onClick={e=>e.stopPropagation()}><div className="help-head"><div><span className="eyebrow">MAVLO REWARDS</span><h2>Redeem a code</h2><p>Unlock Premium or no-watermark access.</p></div><button className="icon-button" onClick={()=>setShowRedeem(false)}><X size={18}/></button></div><form className="auth-form" onSubmit={redeemRewardCode}><label>Reward code<input value={redeemValue} onChange={e=>setRedeemValue(e.target.value.toUpperCase())} placeholder="MAVLO-XXXXXXXXXX" required maxLength={64}/></label>{redeemMessage&&<p className="auth-error">{redeemMessage}</p>}<button className="publish-button auth-submit" type="submit" disabled={redeemBusy}>{redeemBusy?'Redeeming…':'Redeem code'}</button></form></section></div>}
       {showAuth && <div className="help-backdrop" onClick={()=>setShowAuth(false)}><section className="auth-dialog" onClick={e=>e.stopPropagation()}>
