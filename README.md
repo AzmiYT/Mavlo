@@ -34,6 +34,11 @@ The backend lives in `backend/` and uses Express, Prisma and PostgreSQL.
 ### Included API
 
 - `GET /api/health` — service health
+- `GET /api/search?q=...` — public website discovery (published public projects only)
+- `POST /api/projects/:id/publish` — publish an owned project to a unique Mavlo slug
+- `GET /api/admin/overview` — platform statistics (ADMIN/OWNER)
+- `GET /api/admin/users?q=...` — user search (ADMIN/OWNER)
+- `PATCH /api/admin/users/:id` — suspend/restore or change roles (OWNER only)
 - `POST /api/auth/register` — create an account
 - `POST /api/auth/login` — sign in
 - `GET /api/me` — current account
@@ -72,4 +77,4 @@ Do not commit `.env`, database credentials or JWT secrets.
 
 ## Current integration status
 
-The API foundation and database schema are in the repository, but the React editor has not yet been connected to account sign-in or cloud project sync. The current project library still stores data locally in the browser. Publishing to Mavlo addresses, custom domains, payments, admin tooling and collaboration require further services and integration.
+The API foundation and database schema are in the repository, but the React editor has not yet been connected to account sign-in or cloud project sync. The current project library still stores data locally in the browser. The API now includes public project search, slug publishing, and role-protected admin endpoints. The React editor is still not connected to account sign-in, cloud project sync, publishing, search, or admin pages. The owner role must be assigned securely in the database before owner-only controls can be used. Hosting, database provisioning, public website rendering, custom domains, payments, and collaboration still require further services and integration.
