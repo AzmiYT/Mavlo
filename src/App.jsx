@@ -75,7 +75,7 @@ const makeBlock = (type) => {
 const safeUrl = (url, fallback = '#') => /^(https?:|mailto:|tel:|#|\/)/i.test(String(url || '').trim()) ? String(url).trim() : fallback;
 
 function Block({ block, selected, onSelect, onEdit, preview, onDragStart, onDrop, dragging, children }) {
-  const common = { draggable: !preview && block.type !== 'textBox', onDragStart: (event) => onDragStart(event, block.id), onDragOver: (event) => event.preventDefault(), onDrop: (event) => { event.preventDefault(); event.stopPropagation(); onDrop(block.id); }, className: `site-block block-${block.type} motion-${block.animation || 'none'} ${selected && !preview ? 'is-selected' : ''} ${dragging ? 'is-dragging' : ''}`, style: { color: block.color || undefined, backgroundColor: block.backgroundColor || undefined, textAlign: block.textAlign || undefined, width: block.width ? `${block.width}px` : undefined, height: block.height ? `${block.height}px` : undefined, maxWidth: '100%', ...(block.type.startsWith('html-') ? { position:'absolute', left:block.x ?? 48, top:block.y ?? 48, zIndex:block.zIndex ?? 1, cursor:'move' } : {}) }, onPointerDown: event => { if(preview || !block.type.startsWith('html-') || event.target.closest('input,textarea,select,button,a')) return; const sx=event.clientX,sy=event.clientY,ox=block.x??48,oy=block.y??48; const move=ev=>onEdit(block.id,{x:Math.max(0,ox+ev.clientX-sx),y:Math.max(0,oy+ev.clientY-sy)}); const up=()=>{window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up);}; window.addEventListener('pointermove',move);window.addEventListener('pointerup',up,{once:true}); } onClick: (event) => { event.stopPropagation(); onSelect(); } };
+  const common = { draggable: !preview && block.type !== 'textBox', onDragStart: (event) => onDragStart(event, block.id), onDragOver: (event) => event.preventDefault(), onDrop: (event) => { event.preventDefault(); event.stopPropagation(); onDrop(block.id); }, className: `site-block block-${block.type} motion-${block.animation || 'none'} ${selected && !preview ? 'is-selected' : ''} ${dragging ? 'is-dragging' : ''}`, style: { color: block.color || undefined, backgroundColor: block.backgroundColor || undefined, textAlign: block.textAlign || undefined, width: block.width ? `${block.width}px` : undefined, height: block.height ? `${block.height}px` : undefined, maxWidth: '100%', ...(block.type.startsWith('html-') ? { position:'absolute', left:block.x ?? 48, top:block.y ?? 48, zIndex:block.zIndex ?? 1, cursor:'move' } : {}) }, onPointerDown: event => { if(preview || !block.type.startsWith('html-') || event.target.closest('input,textarea,select,button,a')) return; const sx=event.clientX,sy=event.clientY,ox=block.x??48,oy=block.y??48; const move=ev=>onEdit(block.id,{x:Math.max(0,ox+ev.clientX-sx),y:Math.max(0,oy+ev.clientY-sy)}); const up=()=>{window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up);}; window.addEventListener('pointermove',move);window.addEventListener('pointerup',up,{once:true}); }, onClick: (event) => { event.stopPropagation(); onSelect(); } };
   const action = (key, value) => onEdit(block.id, key, value);
   return (
     <section {...common}>
@@ -220,6 +220,24 @@ export default function App() {
     const styleOf = b => [b.color && 'color:'+esc(b.color), b.backgroundColor && 'background:'+esc(b.backgroundColor), b.textAlign && 'text-align:'+esc(b.textAlign)].filter(Boolean).join(';');
     const renderBlock = b => {
       const children = blocks.filter(item => item.parentId === b.id).map(child => '<div style="'+styleOf(child)+'">'+renderBlock(child)+'</div>').join('');
+      if (b.type.startsWith('html-')) {
+        const tag = b.htmlTag || b.type.slice(5);
+        const attrs = b.color || b.backgroundColor || b.textAlign ? ' style="'+(b.color?'color:'+esc(b.color)+';':'')+(b.backgroundColor?'background:'+esc(b.backgroundColor)+';':'')+(b.textAlign?'text-align:'+esc(b.textAlign)+';':'')+'"' : '';
+        const content = tag === 'img' ? '<img src="'+esc(b.imageUrl||'')+'" alt="'+esc(b.title||'')+'" style="max-width:100%;width:100%;height:auto;object-fit:'+esc(b.imageFit||'cover')+'">' :
+          tag === 'input' ? '<input placeholder="'+esc(b.placeholder||'')+'">' :
+          tag === 'textarea' ? '<textarea placeholder="'+esc(b.placeholder||'')+'">'+esc(b.text||'')+'</textarea>' :
+          tag === 'select' ? '<select><option>'+esc(b.text||'Choose an option')+'</option></select>' :
+          tag === 'video' ? '<video controls src="'+esc(b.videoUrl||'')+'" style="max-width:100%"></video>' :
+          tag === 'button' ? '<button type="button">'+esc(b.title||'Button')+'</button>' :
+          tag === 'a' ? '<a href="'+esc(safeUrl(b.href))+'">'+esc(b.title||'Link')+'</a>' :
+          tag === 'hr' ? '' :
+          tag === 'ul' || tag === 'ol' ? String(b.text||'').split(String.fromCharCode(10)).map(x=>'<li>'+esc(x)+'</li>').join('') :
+          tag === 'li' ? esc(b.title||'List item') :
+          tag === 'pre' || tag === 'blockquote' ? esc(b.text||b.title||'') :
+          tag === 'p' || tag === 'span' ? esc(b.text||b.title||'') :
+          tag === 'label' ? esc(b.title||'Label') : esc(b.title||'');
+        return '<'+tag+attrs+'>'+content+children+'</'+tag+'>';
+      }
       if (b.type === 'header') return '<header><strong>'+esc(b.title)+'</strong><nav>'+esc(b.text)+'</nav></header>';
       if (b.type === 'textBox') return '<div style="position:absolute;left:'+Number(b.x||0)+'px;top:'+Number(b.y||0)+'px;width:'+Number(b.width||320)+'px">'+esc(b.title)+'</div>';
       if (b.type === 'image') return b.imageUrl ? '<section><img src="'+esc(b.imageUrl)+'" alt="'+esc(b.title)+'" style="display:block;width:'+Number(b.width||520)+'px;height:'+Number(b.height||280)+'px;object-fit:'+esc(b.imageFit||'cover')+';max-width:100%"></section>' : '<section>'+esc(b.title||'Image')+'</section>';
@@ -355,7 +373,7 @@ export default function App() {
   const current = blocks.find((block) => block.id === selected);
   const filtered = useMemo(() => library.map(group => ({ ...group, items: group.items.filter(item => item.name.toLowerCase().includes(search.toLowerCase())) })).filter(group => group.items.length), [search]);
 
-  const canContainBlock = (block) => !!block && (block.type === 'container' || (block.type.startsWith('kit-') && block.kind === 'layout'));
+  const canContainBlock = (block) => !!block && (block.type === 'container' || ['div','section','main','header','nav','footer','form'].includes(block.htmlTag) || (block.type.startsWith('kit-') && block.kind === 'layout'));
   const addBlock = (type) => {
     const block = makeBlock(type);
     const offset = blocks.filter(item => (item.parentId || null) === (blocks.find(x=>x.id===selected)?.id || null)).length;
