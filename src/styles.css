@@ -407,3 +407,22 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .admin-code-list-title{margin:22px 0 10px!important}
 .admin-user-row-rich .admin-user-main small{line-height:1.5}
 @media(max-width:760px){.admin-dialog-expanded{padding:16px}.admin-stats-rich{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-overview-note{align-items:flex-start;flex-direction:column}.admin-user-actions-rich{justify-content:flex-start;max-width:none}.admin-code-form{grid-template-columns:1fr}}
+
+
+.premium-dialog{width:min(560px,calc(100vw - 32px));max-height:calc(100vh - 40px);overflow:auto;background:#fff;border:1px solid #ececf2;border-radius:18px;padding:26px;box-shadow:0 24px 80px #17152d30}
+.premium-dialog .help-head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:20px}
+.premium-dialog .help-head h2{font:800 25px Manrope,sans-serif;letter-spacing:-.8px;margin:6px 0}
+.premium-dialog .help-head p{font-size:12px;color:#858b98;margin:0}
+.premium-status{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid #e9eaf0;border-radius:12px;margin-bottom:16px}
+.premium-status-dot{width:10px;height:10px;border-radius:50%;background:#8b7cf6;box-shadow:0 0 0 4px #f0edff}
+.premium-status div{display:grid;gap:3px}.premium-status strong{font-size:13px}.premium-status small{font-size:11px;color:#858b98}
+.billing-test-notice{display:flex;gap:10px;align-items:center;padding:11px 12px;background:#fff8e9;border:1px solid #f4e2b9;border-radius:10px;margin-bottom:14px;color:#805b16;font-size:11px}
+.billing-test-notice strong{font-size:10px;letter-spacing:.6px}.billing-test-notice span{line-height:1.5}
+.premium-plans{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.premium-plan{border:1px solid #e9eaf0;border-radius:12px;padding:15px;display:flex;flex-direction:column;gap:12px}
+.premium-plan>div:first-child{display:grid;gap:4px}.premium-plan strong{font-size:13px}.premium-plan small{font-size:11px;color:#858b98}
+.premium-price{font:800 20px Manrope;color:#6557e8;letter-spacing:-.5px}
+.premium-plan .publish-button{justify-content:center;width:100%;font-size:11px}
+.billing-muted{font-size:11px;color:#858b98;line-height:1.6;margin:16px 0 0}
+.premium-dialog .admin-notice,.premium-dialog .auth-error{font-size:12px;line-height:1.5;margin:14px 0 0}
+@media(max-width:520px){.premium-plans{grid-template-columns:1fr}.premium-dialog{padding:20px}}
