@@ -78,7 +78,7 @@ const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
 
 function Block({ block, selected, onSelect, onEdit, preview, onDragStart, onDrop, dragging, children }) {
   const isHtmlElement = block.type.startsWith('html-');
-  const common = { draggable: !preview && block.type !== 'textBox' && !isHtmlElement, onDragStart: (event) => onDragStart(event, block.id), onDragOver: (event) => event.preventDefault(), onDrop: (event) => { event.preventDefault(); event.stopPropagation(); onDrop(block.id); }, className: `site-block block-${block.type} motion-${block.animation || 'none'} ${selected && !preview ? 'is-selected' : ''} ${dragging ? 'is-dragging' : ''}`, style: { color: block.color || undefined, backgroundColor: block.backgroundColor || undefined, textAlign: block.textAlign || undefined, width: block.width ? `${block.width}px` : undefined, height: block.height ? `${block.height}px` : undefined, maxWidth: '100%', ...(block.type.startsWith('html-') ? { position:'absolute', left:block.x ?? 48, top:block.y ?? 48, zIndex:block.zIndex ?? 1, cursor:'move' } : {}) }, onPointerDown: event => {
+  const common = { draggable: !preview && block.type !== 'textBox' && !isHtmlElement, onDragStart: (event) => onDragStart(event, block.id), onDragOver: (event) => event.preventDefault(), onDrop: (event) => { event.preventDefault(); event.stopPropagation(); onDrop(block.id); }, className: `site-block block-${block.type} motion-${block.animation || 'none'} ${selected && !preview ? 'is-selected' : ''} ${dragging ? 'is-dragging' : ''}`, style: { ...(block.importedStyle ? Object.fromEntries(block.importedStyle.split(';').map(part=>part.trim()).filter(Boolean).map(part=>{const at=part.indexOf(':');return at>0?[part.slice(0,at).trim().replace(/-([a-z])/g,(_,c)=>c.toUpperCase()),part.slice(at+1).trim()]:['',''];}).filter(([key])=>key)) : {}), color: block.color || undefined, backgroundColor: block.backgroundColor || undefined, textAlign: block.textAlign || undefined, width: block.width ? `${block.width}px` : undefined, height: block.height ? `${block.height}px` : undefined, maxWidth: '100%', ...(block.type.startsWith('html-') ? { position:'absolute', left:block.x ?? 48, top:block.y ?? 48, zIndex:block.zIndex ?? 1, cursor:'move' } : {}) }, onPointerDown: event => {
     if (preview || !isHtmlElement || event.button !== 0 || event.target.closest('input,textarea,select,button,a,.html-resize-handle')) return;
     event.preventDefault(); event.stopPropagation();
     const sx=event.clientX, sy=event.clientY, ox=block.x??48, oy=block.y??48;
@@ -477,7 +477,7 @@ export default function App() {
   const deleteSavedProject = id => setProjectLibrary(items => items.filter(item => item.id !== id));
   const exportWebsite = (download = true) => {
     const esc = value => String(value ?? '').replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
-    const styleOf = b => [
+    const styleOf = b => [b.importedStyle,
         b.color && 'color:'+esc(b.color),
         b.backgroundColor && 'background-color:'+esc(b.backgroundColor),
         b.textAlign && 'text-align:'+esc(b.textAlign),
@@ -530,15 +530,47 @@ export default function App() {
       return '<section class="art">'+esc(b.title || 'Image')+'</section>';
     };
     const parts = blocks.filter(b => !b.parentId).map(b => '<div style="'+styleOf(b)+'">'+renderBlock(b)+'</div>').join('');
-    const html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(projectName)+'</title><style>*{box-sizing:border-box}body{margin:0;font:16px Arial,sans-serif;color:#20232b}header,footer{padding:24px 7%;display:flex;justify-content:space-between;gap:20px;border-bottom:1px solid #eee}section{padding:64px 8%;max-width:1200px;margin:auto}.hero{background:#f4f1ff;min-height:480px;padding-top:90px}.hero h1{font-size:clamp(40px,7vw,76px);max-width:760px}.hero p{font-size:19px;color:#747987}.button{display:inline-block;background:#6557e8;color:white;padding:14px 22px;border-radius:9px;text-decoration:none}.columns{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center}.art{background:#f2efff;border-radius:18px;padding:60px;text-align:center}footer{display:block;background:#fafafa}@media(max-width:650px){.columns{grid-template-columns:1fr}header{display:block}section{padding:42px 7%}}</style></head><body>'+parts+'</body></html>';
+    const watermark = authUser?.hasNoWatermark ? '' : '<a class="mavlo-watermark" href="https://azmiyt.github.io/Mavlo/" target="_blank" rel="noopener">Made with Mavlo</a>';
+    const html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(projectName)+'</title><style>*{box-sizing:border-box}body{margin:0;font:16px Arial,sans-serif;color:#20232b}header,footer{padding:24px 7%;display:flex;justify-content:space-between;gap:20px;border-bottom:1px solid #eee}section{padding:64px 8%;max-width:1200px;margin:auto}.hero{background:#f4f1ff;min-height:480px;padding-top:90px}.hero h1{font-size:clamp(40px,7vw,76px);max-width:760px}.hero p{font-size:19px;color:#747987}.button{display:inline-block;background:#6557e8;color:white;padding:14px 22px;border-radius:9px;text-decoration:none}.columns{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center}.art{background:#f2efff;border-radius:18px;padding:60px;text-align:center}footer{display:block;background:#fafafa}.mavlo-watermark{position:fixed;right:16px;bottom:14px;z-index:99999;padding:8px 12px;border:1px solid #e5e2f8;border-radius:9px;background:#fff;color:#6557e8;font:600 12px Arial,sans-serif;text-decoration:none;box-shadow:0 3px 14px #0002}@media(max-width:650px){.columns{grid-template-columns:1fr}header{display:block}section{padding:42px 7%}}</style></head><body>'+parts+watermark+'</body></html>';
     if (download) { const url = URL.createObjectURL(new Blob([html], {type:'text/html'})); const a = document.createElement('a'); a.href=url; a.download=(projectName || 'mavlo-site').replace(/[^a-z0-9-_]+/gi,'-').toLowerCase()+'.html'; a.click(); URL.revokeObjectURL(url); }
     return html;
   };
   const openCodeExport = () => { setHtmlCode(exportWebsite(false)); setCodeModalMode('export'); setShowCodeModal(true); };
   const importWebsiteCode = code => {
-    const doc = new DOMParser().parseFromString(String(code), 'text/html'); const imported=[];
-    doc.body.querySelectorAll('h1,h2,h3,p,a,img,header,footer').forEach(node=>{const value=(node.innerText||node.getAttribute('alt')||node.textContent||'').trim();if(!value&&node.tagName!=='IMG')return;if(/^H[1-3]$/.test(node.tagName))imported.push({...makeBlock('heading'),title:value});else if(node.tagName==='P')imported.push({...makeBlock('text'),text:value});else if(node.tagName==='A')imported.push({...makeBlock('link'),title:value});else if(node.tagName==='IMG')imported.push({...makeBlock('image'),title:node.getAttribute('alt')||'Imported image'});else if(node.tagName==='HEADER')imported.push({...makeBlock('navbar'),title:value.slice(0,60)});else if(node.tagName==='FOOTER')imported.push({...makeBlock('footer'),title:value.slice(0,60)});});
-    if(!imported.length){setPublishMessage('No supported content elements were found in that HTML.');return false;} setBlocks(imported);setSelected(null);setSaved(false);setShowCodeModal(false);return true;
+    const doc = new DOMParser().parseFromString(String(code), 'text/html');
+    const imported = [];
+    const supported = new Set(['div','section','main','header','nav','footer','article','aside','h1','h2','h3','h4','h5','h6','p','span','strong','b','em','i','small','mark','blockquote','pre','code','a','img','figure','figcaption','video','audio','button','ul','ol','li','hr','br','form','label','input','textarea','select','option','table','thead','tbody','tr','th','td']);
+    const cssRules = [];
+    doc.querySelectorAll('style').forEach(styleTag => {
+      try {
+        const sheet = new CSSStyleSheet(); sheet.replaceSync(styleTag.textContent || '');
+        for (const rule of sheet.cssRules) if (rule.type === CSSRule.STYLE_RULE) cssRules.push({selector:rule.selectorText, css:rule.style.cssText});
+      } catch {}
+    });
+    const cssFor = node => {
+      let declarations = node.getAttribute('style') || '';
+      for (const rule of cssRules) {
+        try { if (node.matches(rule.selector)) declarations += ';' + rule.css; } catch {}
+      }
+      return declarations.trim();
+    };
+    const textOf = node => (node.childNodes ? [...node.childNodes].filter(n=>n.nodeType===Node.TEXT_NODE).map(n=>n.textContent).join('') : '').trim();
+    const build = (node,parentId=null) => {
+      if (node.nodeType !== Node.ELEMENT_NODE) return;
+      const tag=node.tagName.toLowerCase();
+      if (!supported.has(tag)) { [...node.children].forEach(child=>build(child,parentId)); return; }
+      const base=makeBlock('html-'+tag);
+      const rawText=textOf(node);
+      const value=(node.getAttribute('alt')||rawText||'').trim();
+      const style=cssFor(node);
+      const block={...base,htmlTag:tag,parentId:parentId||undefined,title:value||base.title||tag,text:rawText||base.text||'',importedStyle:style||undefined,href:node.getAttribute('href')||undefined,imageUrl:node.getAttribute('src')||undefined,videoUrl:node.getAttribute('src')||undefined,placeholder:node.getAttribute('placeholder')||undefined,inputType:node.getAttribute('type')||undefined, x:48,y:48};
+      if (tag==='img') block.title=node.getAttribute('alt')||'Imported image';
+      imported.push(block);
+      [...node.children].forEach(child=>build(child,block.id));
+    };
+    [...doc.body.children].forEach(node=>build(node));
+    if(!imported.length){setPublishMessage('No supported content elements were found in that HTML.');return false;}
+    setBlocks(imported);setSelected(null);setSaved(false);setShowCodeModal(false);return true;
   };
   const startPublish = () => { if(!authToken){setAuthError('Sign in to publish a website.');setShowAuth(true);return;} if(!cloudProjectId){setPublishMessage('Save this website to your Mavlo cloud projects first.');setShowProjects(true);return;} setPublishSlug((projectName||'my-website').toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''));setPublishMessage('');setShowPublish(true); };
   const publishWebsite = async () => { try { const data=await cloudRequest('/api/projects/'+cloudProjectId+'/publish',{method:'POST',body:JSON.stringify({slug:publishSlug})});setPublishMessage('Website address reserved: '+data.project.slug+'. Public page hosting is not connected yet.'); } catch(error){setPublishMessage(error.message||'Could not publish website.');} };
