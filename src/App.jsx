@@ -891,10 +891,11 @@ export default function App() {
     const esc = value => String(value ?? '').replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
     const styleOf = b => [b.color && 'color:'+esc(b.color), b.backgroundColor && 'background:'+esc(b.backgroundColor), b.textAlign && 'text-align:'+esc(b.textAlign)].filter(Boolean).join(';');
     const renderBlock = b => {
+      const children = blocks.filter(item => item.parentId === b.id).map(renderBlock).join('');
       if (b.type === 'header') return '<header><strong>'+esc(b.title)+'</strong><nav>'+esc(b.text)+'</nav></header>';
       if (b.type === 'textBox') return '<div style="position:absolute;left:'+Number(b.x||0)+'px;top:'+Number(b.y||0)+'px;width:'+Number(b.width||320)+'px">'+esc(b.title)+'</div>';
       if (b.type === 'image') return b.imageUrl ? '<section><img src="'+esc(b.imageUrl)+'" alt="'+esc(b.title)+'" style="display:block;width:'+Number(b.width||520)+'px;height:'+Number(b.height||280)+'px;object-fit:'+esc(b.imageFit||'cover')+';max-width:100%"></section>' : '<section>'+esc(b.title||'Image')+'</section>';
-      if (b.type === 'container') return '<div style="width:'+Number(b.width||520)+'px;min-height:'+Number(b.height||220)+'px;border:1px solid #ddd;border-radius:'+Number(b.radius??14)+'px;margin:24px 7%">'+esc(b.title)+'</div>';
+      if (b.type === 'container' || (b.type.startsWith('kit-') && b.kind === 'layout')) return '<div style="width:'+Number(b.width||520)+'px;min-height:'+Number(b.height||220)+'px;border:1px solid #ddd;border-radius:'+Number(b.radius??14)+'px;margin:24px 7%;padding:16px">'+esc(b.title||'')+children+'</div>';
       if (b.type === 'shape') return '<div style="width:'+Number(b.width||180)+'px;height:'+Number(b.height||110)+'px;background:'+esc(b.backgroundColor||'#dedaff')+';border-radius:'+(b.shape==='circle'?'50%':Number(b.radius??16)+'px')+';margin:24px 7%"></div>';
       if (b.type === 'navbar') return '<header><strong>'+esc(b.title)+'</strong><nav>'+esc(b.text)+'</nav></header>';
       if (b.type === 'hero') return '<section class="hero"><h1>'+esc(b.title)+'</h1><p>'+esc(b.text)+'</p><a class="button">'+esc(b.button)+'</a></section>';
@@ -912,7 +913,7 @@ export default function App() {
       if (b.type === 'link') return '<section><a href="'+esc(safeUrl(b.href))+'">'+esc(b.title)+'</a></section>';
       return '<section class="art">'+esc(b.title || 'Image')+'</section>';
     };
-    const parts = blocks.map(b => '<div style="'+styleOf(b)+'">'+renderBlock(b)+'</div>').join('');
+    const parts = blocks.filter(b => !b.parentId).map(b => '<div style="'+styleOf(b)+'">'+renderBlock(b)+'</div>').join('');
     const html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(projectName)+'</title><style>*{box-sizing:border-box}body{margin:0;font:16px Arial,sans-serif;color:#20232b}header,footer{padding:24px 7%;display:flex;justify-content:space-between;gap:20px;border-bottom:1px solid #eee}section{padding:64px 8%;max-width:1200px;margin:auto}.hero{background:#f4f1ff;min-height:480px;padding-top:90px}.hero h1{font-size:clamp(40px,7vw,76px);max-width:760px}.hero p{font-size:19px;color:#747987}.button{display:inline-block;background:#6557e8;color:white;padding:14px 22px;border-radius:9px;text-decoration:none}.columns{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center}.art{background:#f2efff;border-radius:18px;padding:60px;text-align:center}footer{display:block;background:#fafafa}@media(max-width:650px){.columns{grid-template-columns:1fr}header{display:block}section{padding:42px 7%}}</style></head><body>'+parts+'</body></html>';
     const url = URL.createObjectURL(new Blob([html], {type:'text/html'}));
     const a = document.createElement('a'); a.href=url; a.download=(projectName || 'mavlo-site').replace(/[^a-z0-9-_]+/gi,'-').toLowerCase()+'.html'; a.click(); URL.revokeObjectURL(url);
@@ -971,16 +972,16 @@ export default function App() {
   };
   const handleDrop = (targetId = null) => {
     if (!dragged) return;
+    const newBlock = dragged.kind === 'new' ? makeBlock(dragged.type) : null;
+    if (newBlock) setSelected(newBlock.id);
     setBlocks(items => {
       const target = items.find(item => item.id === targetId);
-      const canContain = target && (target.type === 'container' || (target.type.startsWith('kit-') && target.kind === 'layout'));
+      const canContain = canContainBlock(target);
       if (dragged.kind === 'new') {
-        const block = makeBlock(dragged.type);
-        if (canContain) block.parentId = target.id;
+        if (canContain) newBlock.parentId = target.id;
         const next = [...items];
         const index = targetId && !canContain ? next.findIndex(item => item.id === targetId) : -1;
-        next.splice(index < 0 ? next.length : index, 0, block);
-        setSelected(block.id);
+        next.splice(index < 0 ? next.length : index, 0, newBlock);
         return next;
       }
       if (dragged.kind !== 'move' || dragged.id === targetId) return items;
@@ -1023,8 +1024,11 @@ export default function App() {
   const current = blocks.find((block) => block.id === selected);
   const filtered = useMemo(() => library.map(group => ({ ...group, items: group.items.filter(item => item.name.toLowerCase().includes(search.toLowerCase())) })).filter(group => group.items.length), [search]);
 
+  const canContainBlock = (block) => !!block && (block.type === 'container' || (block.type.startsWith('kit-') && block.kind === 'layout'));
   const addBlock = (type) => {
     const block = makeBlock(type);
+    const parent = blocks.find(item => item.id === selected);
+    if (canContainBlock(parent)) block.parentId = parent.id;
     setBlocks(items => [...items, block]);
     setSelected(block.id);
     setSaved(false);
@@ -1036,15 +1040,34 @@ export default function App() {
   };
   const moveBlock = (direction) => {
     const index = blocks.findIndex(block => block.id === selected);
-    const next = index + direction;
-    if (index < 0 || next < 0 || next >= blocks.length) return;
+    if (index < 0) return;
+    const parentId = blocks[index].parentId || null;
+    const siblings = blocks.map((item, i) => ({ item, i })).filter(entry => (entry.item.parentId || null) === parentId);
+    const siblingIndex = siblings.findIndex(entry => entry.item.id === selected);
+    const target = siblings[siblingIndex + direction];
+    if (!target) return;
     const copy = [...blocks];
-    [copy[index], copy[next]] = [copy[next], copy[index]];
+    const moving = copy[index];
+    copy[index] = copy[target.i];
+    copy[target.i] = moving;
     setBlocks(copy);
     setSaved(false);
   };
+  const getDescendantIds = (rootId, source = blocks) => {
+    const ids = new Set([rootId]);
+    let changed = true;
+    while (changed) {
+      changed = false;
+      source.forEach(item => {
+        if (item.parentId && ids.has(item.parentId) && !ids.has(item.id)) { ids.add(item.id); changed = true; }
+      });
+    }
+    return ids;
+  };
   const deleteBlock = () => {
-    setBlocks(items => items.filter(block => block.id !== selected));
+    if (!selected) return;
+    const removeIds = getDescendantIds(selected);
+    setBlocks(items => items.filter(block => !removeIds.has(block.id)));
     setSelected(null);
     setSaved(false);
   };
@@ -1052,9 +1075,22 @@ export default function App() {
   const duplicateBlock = () => {
     const src = blocks.find(b => b.id === selected);
     if (!src) return;
-    const copy = { ...src, id: crypto.randomUUID(), ...(src.type === 'textBox' ? { x: (src.x ?? 120) + 24, y: (src.y ?? 150) + 24 } : {}) };
-    setBlocks(items => { const next = [...items]; next.splice(items.findIndex(b => b.id === selected) + 1, 0, copy); return next; });
-    setSelected(copy.id);
+    const subtreeIds = getDescendantIds(src.id);
+    const originals = blocks.filter(b => subtreeIds.has(b.id));
+    const idMap = new Map(originals.map(b => [b.id, crypto.randomUUID()]));
+    const copies = originals.map(item => ({
+      ...item,
+      id: idMap.get(item.id),
+      parentId: item.id === src.id ? (src.parentId || null) : idMap.get(item.parentId),
+      ...(item.type === 'textBox' && item.id === src.id ? { x: (item.x ?? 120) + 24, y: (item.y ?? 150) + 24 } : {}),
+    }));
+    setBlocks(items => {
+      const next = [...items];
+      const sourceIndex = next.findIndex(item => item.id === src.id);
+      next.splice(sourceIndex + 1, 0, ...copies);
+      return next;
+    });
+    setSelected(idMap.get(src.id));
     setSaved(false);
   };
 
