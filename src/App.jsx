@@ -203,6 +203,7 @@ export default function App() {
   const [search, setSearch] = useState('');
   const [preview, setPreview] = useState(false);
   const [device, setDevice] = useState('desktop');
+  const [mobilePanel, setMobilePanel] = useState(null);
   const pageWidth = activePage?.width || '100%';
   const setPageWidth = width => setPages(items => items.map(page => page.id === activePage?.id ? {...page,width:width==='100%'?'100%':Number(width)} : page));
 
@@ -506,7 +507,7 @@ export default function App() {
       </section></div>}
       {showHelp && <div className="help-backdrop" onClick={()=>setShowHelp(false)}><section className="help-dialog" onClick={e=>e.stopPropagation()}><div className="help-head"><div><span className="eyebrow">MAVLO ELEMENT GUIDE</span><h2>HTML elements</h2><p>What each element does and when to use it.</p></div><button className="icon-button" onClick={()=>setShowHelp(false)}><X size={18}/></button></div><div className="help-grid">{library.flatMap(group=>group.items.map(item=><article className="help-item" key={item.type}><code>{'<'+item.type.slice(5)+'>'}</code><strong>{item.name}</strong><p>{item.hint}</p></article>))}</div></section></div>}
       <div className="workspace">
-        {!preview && <aside className="left-panel">
+        {!preview && <aside className={`left-panel ${mobilePanel === "elements" ? "mobile-open" : ""}`}>
           <div className="panel-tabs"><button className={activeTab === 'Elements' ? 'active' : ''} onClick={() => setActiveTab('Elements')}><Plus size={15}/> Elements</button><button className={activeTab === 'Pages' ? 'active' : ''} onClick={() => setActiveTab('Pages')}><FilePlus2 size={15}/> Pages</button></div>
           {activeTab === 'Elements' ? <>
             <div className="file-actions"><button onClick={()=>importInput.current?.click()}>Import HTML</button><button onClick={exportWebsite}>Export HTML</button><button onClick={exportProjectFile}>Save project file</button><button onClick={()=>projectInput.current?.click()}>Open project file</button><input ref={projectInput} type="file" accept=".json,application/json" hidden onChange={e=>{importProjectFile(e.target.files?.[0]);e.target.value="";}}/><input ref={importInput} type="file" accept=".html,.htm,text/html" hidden onChange={e=>{importWebsite(e.target.files?.[0]);e.target.value="";}}/></div><div className="panel-heading"><div><h2>Add elements</h2><p>Pick a piece to add to your page.</p></div><span className="tiny-spark"><Sparkles size={15}/></span></div>
@@ -517,7 +518,7 @@ export default function App() {
         </aside>}
 
         <main className="canvas-area" onClick={() => setSelected(null)}>
-          <div className="canvas-toolbar"><div className="breadcrumb"><span>{projectName}</span><ChevronRight size={13}/><strong>{pageName}</strong></div><div className="canvas-tools"><button className={device === 'desktop' ? 'chosen' : ''} onClick={(e) => {e.stopPropagation();setDevice('desktop')}} title="Desktop"><Monitor size={16}/></button><button className={device === 'mobile' ? 'chosen' : ''} onClick={(e) => {e.stopPropagation();setDevice('mobile')}} title="Mobile"><Smartphone size={16}/></button><span className="zoom-label">{device === 'desktop' ? '100%' : 'Mobile'}</span></div></div>
+          <div className="canvas-toolbar"><div className="breadcrumb"><span>{projectName}</span><ChevronRight size={13}/><strong>{pageName}</strong></div><div className="canvas-tools"><button className="mobile-panel-toggle" onClick={e=>{e.stopPropagation();setMobilePanel(mobilePanel==='elements'?null:'elements')}} title="Elements"><Plus size={16}/></button><button className="mobile-panel-toggle" onClick={e=>{e.stopPropagation();setMobilePanel(mobilePanel==='properties'?null:'properties')}} title="Properties"><Settings2 size={16}/></button><button className={device === 'desktop' ? 'chosen' : ''} onClick={(e) => {e.stopPropagation();setDevice('desktop')}} title="Desktop"><Monitor size={16}/></button><button className={device === 'mobile' ? 'chosen' : ''} onClick={(e) => {e.stopPropagation();setDevice('mobile')}} title="Mobile"><Smartphone size={16}/></button><span className="zoom-label">{device === 'desktop' ? '100%' : 'Mobile'}</span></div></div>
           <div className={`page-stage ${dragged ? 'is-drop-target' : ''}`} onDragOver={event => { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; }} onDrop={event => { event.preventDefault(); handleDrop(null); }}><div className={`website-page ${device === 'mobile' ? 'mobile-page' : ''}`} style={{width:device==='mobile'?390:'100%'}} onClick={e => e.stopPropagation()}>
             {blocks.length === 0 ? <div className="empty-page"><div className="empty-icon"><LayoutTemplate size={25}/></div><h2>Your page is a blank canvas.</h2><p>Add an element from the left to get started.</p><button onClick={() => addBlock('html-section')}><Plus size={15}/> Add your first element</button></div> : blocks.filter(block => !block.parentId).map(block => renderBlock(block))}
             {!preview && <button className="add-section" onClick={() => addBlock('html-section')}><Plus size={15}/> Add section</button>}
@@ -525,7 +526,7 @@ export default function App() {
           <div className="canvas-footer"><span><span className="footer-dot"/> Your site is private until you publish it.</span><span>Made with <b>mavlo</b></span></div>
         </main>
 
-        {!preview && <aside className="right-panel">
+        {!preview && <aside className={`right-panel ${mobilePanel === "properties" ? "mobile-open" : ""}`}>
           <div className="right-heading"><h2>{current ? 'Edit element' : 'Page settings'}</h2><button className="icon-button" title="HTML element help" onClick={()=>setShowHelp(true)}><CircleHelp size={17}/></button></div>
           {current ? <div className="properties">
             <div className="selected-summary"><span className="property-icon"><Settings2 size={17}/></span><div><strong>{library.flatMap(g => g.items).find(i => i.type === current.type)?.name || current.type}</strong><small>Selected element</small></div></div>
