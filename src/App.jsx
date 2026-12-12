@@ -544,7 +544,7 @@ export default function App() {
   const importWebsiteCode = code => {
     const doc = new DOMParser().parseFromString(String(code), 'text/html');
     const imported = [];
-    const supported = new Set('html head body address article aside footer header h1 h2 h3 h4 h5 h6 main nav section search blockquote dd div dl dt figcaption figure hr li menu ol p pre ul a abbr b bdi bdo br cite code data dfn em i kbd mark q rp rt ruby s samp small span strong sub sup time u var wbr area audio img map track video embed iframe object picture source svg math canvas noscript script template slot caption col colgroup table tbody td tfoot th thead tr button datalist fieldset form input label legend meter optgroup option output progress select textarea details dialog summary'.split(' ').filter(tag=>!['html','head','body','script','noscript','slot'].includes(tag)));
+    const supported = new Set('html head body address article aside footer header h1 h2 h3 h4 h5 h6 main nav section search blockquote dd div dl dt figcaption figure hr li menu ol p pre ul a abbr b bdi bdo br cite code data dfn em i kbd mark q rp rt ruby s samp small span strong sub sup time u var wbr area audio img map track video embed iframe object picture source svg math canvas noscript script template slot caption col colgroup table tbody td tfoot th thead tr button datalist fieldset form input label legend meter optgroup option output progress select textarea details dialog summary path circle rect line polyline polygon ellipse g defs lineargradient stop clippath mask text tspan use symbol marker pattern filter fegaussianblur fecolormatrix foreignobject view'.split(' ').filter(tag=>!['html','head','body','script','noscript','slot'].includes(tag)));
     const cssRules = [];
     doc.querySelectorAll('style').forEach(styleTag => {
       try {
@@ -563,7 +563,8 @@ export default function App() {
     const build = (node,parentId=null) => {
       if (node.nodeType !== Node.ELEMENT_NODE) return;
       const tag=node.tagName.toLowerCase();
-      if (!supported.has(tag)) { [...node.children].forEach(child=>build(child,parentId)); return; }
+      const isCustomElement = tag.includes('-') && /^[a-z][a-z0-9._]*-[a-z0-9._-]+$/.test(tag);
+      if (!supported.has(tag) && !isCustomElement) { [...node.children].forEach(child=>build(child,parentId)); return; }
       const base=makeBlock('html-'+tag);
       const rawText=textOf(node);
       const value=(node.getAttribute('alt')||rawText||'').trim();
