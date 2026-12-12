@@ -302,4 +302,15 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .mavlo-result strong{font-size:12px;color:#343444}
 .mavlo-result small{font-size:10px;color:#9291a1}
 .result-tag{margin-left:auto;padding:4px 7px;border-radius:6px;background:#f4f3f8;color:#858398;font-size:9px}
+.auth-dialog{width:min(440px,94vw);background:#fff;border:1px solid #ecebf3;border-radius:20px;padding:26px;box-shadow:0 25px 90px #17152535;display:flex;flex-direction:column;gap:18px;animation:mavloRise .22s ease}
+.auth-form{display:flex;flex-direction:column;gap:13px}
+.auth-form label{display:flex;flex-direction:column;gap:7px;color:#555568;font-size:11px;font-weight:700}
+.auth-form input{width:100%;box-sizing:border-box;padding:12px 13px;border:1px solid #e4e2ed;border-radius:10px;background:#fbfaff;color:#303140;font:inherit;font-size:13px}
+.auth-form input:focus{outline:2px solid #8a7cf0;outline-offset:1px}
+.auth-submit{width:100%;justify-content:center;min-height:42px}
+.auth-error{margin:0;color:#c43f54;font-size:11px;line-height:1.5}
+.auth-switch{margin:0;text-align:center;color:#858595;font-size:11px}
+.auth-switch button{border:0;background:transparent;color:#6557e8;font:inherit;font-weight:800;cursor:pointer}
+@media(max-width:760px){.auth-dialog{padding:18px;border-radius:16px}.account-trigger{font-size:10px;padding:0 8px}}
+
 @media(max-width:760px){.mavlo-search-dialog{padding:16px;border-radius:16px}.mavlo-search-trigger{display:none}}
