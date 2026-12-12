@@ -503,7 +503,7 @@ export default function App() {
     if (blocks.length === 1 && blocks[0].type === 'html-document') {
       let original = blocks[0].rawHtml || '<!doctype html><html><body></body></html>';
       const watermark = authUser?.hasNoWatermark ? '' : '<a class="mavlo-watermark" href="https://azmiyt.github.io/Mavlo/" target="_blank" rel="noopener" style="position:fixed;right:16px;bottom:14px;z-index:99999;padding:8px 12px;border:1px solid #e5e2f8;border-radius:9px;background:#fff;color:#6557e8;font:600 12px Arial,sans-serif;text-decoration:none">Made with Mavlo</a>';
-      if (watermark) original = original.replace(/<\\/body>/i, watermark + '</body>');
+      if (watermark) original = original.replace('</body>', watermark + '</body>');
       if (download) {
         const url = URL.createObjectURL(new Blob([original], { type: 'text/html' }));
         const a = document.createElement('a'); a.href = url; a.download = (projectName || 'mavlo-site').replace(/[^a-z0-9-_]+/gi, '-').toLowerCase() + '.html'; a.click(); URL.revokeObjectURL(url);
