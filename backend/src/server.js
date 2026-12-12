@@ -1,0 +1,143 @@
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import rateLimit from 'express-rate-limit';
+import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
+import { PrismaClient } from '@prisma/client';
+import { z } from 'zod';
+
+const requiredEnv = ['DATABASE_URL', 'JWT_SECRET'];
+for (const key of requiredEnv) {
+  if (!process.env[key]) throw new Error(`Missing required environment variable: ${key}`);
+}
+if (process.env.JWT_SECRET.length < 32) throw new Error('JWT_SECRET must be at least 32 characters.');
+
+const app = express();
+const prisma = new PrismaClient();
+const PORT = Number(process.env.PORT || 4000);
+const FRONTEND_ORIGIN = process.env.FRONTEND_ORIGIN || 'http://localhost:5173';
+
+app.disable('x-powered-by');
+app.use(helmet());
+app.use(cors({ origin: FRONTEND_ORIGIN.split(',').map(value => value.trim()), methods: ['GET','POST','PUT','DELETE'], allowedHeaders: ['Content-Type','Authorization'] }));
+app.use(express.json({ limit: '1mb' }));
+
+const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 12, standardHeaders: 'draft-7', legacyHeaders: false });
+const registerSchema = z.object({
+  email: z.string().email().max(254),
+  username: z.string().trim().min(3).max(24).regex(/^[a-zA-Z0-9_-]+$/),
+  password: z.string().min(10).max(128),
+});
+const loginSchema = z.object({ email: z.string().email().max(254), password: z.string().min(1).max(128) });
+const projectSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  visibility: z.enum(['PRIVATE','UNLISTED','PUBLIC']).default('PRIVATE'),
+  document: z.record(z.any()),
+});
+
+function issueToken(user) {
+  return jwt.sign({ sub: user.id, role: user.role }, process.env.JWT_SECRET, { expiresIn: '7d', issuer: 'mavlo-api', audience: 'mavlo-app' });
+}
+async function requireAuth(req, res, next) {
+  try {
+    const header = req.headers.authorization || '';
+    const token = header.startsWith('Bearer ') ? header.slice(7) : '';
+    if (!token) return res.status(401).json({ error: 'Authentication required.' });
+    const claims = jwt.verify(token, process.env.JWT_SECRET, { issuer: 'mavlo-api', audience: 'mavlo-app' });
+    const user = await prisma.user.findUnique({ where: { id: claims.sub } });
+    if (!user || user.suspendedAt) return res.status(401).json({ error: 'Account unavailable.' });
+    req.user = user;
+    next();
+  } catch {
+    return res.status(401).json({ error: 'Invalid or expired session.' });
+  }
+}
+const publicUser = user => ({ id: user.id, email: user.email, username: user.username, role: user.role, premiumUntil: user.premiumUntil });
+
+app.get('/api/health', (_req, res) => res.json({ ok: true, service: 'mavlo-api', time: new Date().toISOString() }));
+
+app.post('/api/auth/register', authLimiter, async (req, res, next) => {
+  try {
+    const input = registerSchema.parse(req.body);
+    const email = input.email.toLowerCase();
+    const username = input.username;
+    const exists = await prisma.user.findFirst({ where: { OR: [{ email }, { username }] }, select: { id: true } });
+    if (exists) return res.status(409).json({ error: 'Email or username is already in use.' });
+    const passwordHash = await bcrypt.hash(input.password, 12);
+    const user = await prisma.user.create({ data: { email, username, passwordHash } });
+    return res.status(201).json({ token: issueToken(user), user: publicUser(user) });
+  } catch (error) { next(error); }
+});
+
+app.post('/api/auth/login', authLimiter, async (req, res, next) => {
+  try {
+    const input = loginSchema.parse(req.body);
+    const user = await prisma.user.findUnique({ where: { email: input.email.toLowerCase() } });
+    if (!user || !(await bcrypt.compare(input.password, user.passwordHash)) || user.suspendedAt) {
+      return res.status(401).json({ error: 'Email or password is incorrect.' });
+    }
+    return res.json({ token: issueToken(user), user: publicUser(user) });
+  } catch (error) { next(error); }
+});
+
+app.get('/api/me', requireAuth, (req, res) => res.json({ user: publicUser(req.user) }));
+
+app.get('/api/projects', requireAuth, async (req, res, next) => {
+  try {
+    const projects = await prisma.project.findMany({
+      where: { ownerId: req.user.id },
+      orderBy: { updatedAt: 'desc' },
+      select: { id: true, name: true, visibility: true, createdAt: true, updatedAt: true, publishedAt: true },
+    });
+    res.json({ projects });
+  } catch (error) { next(error); }
+});
+
+app.post('/api/projects', requireAuth, async (req, res, next) => {
+  try {
+    const input = projectSchema.parse(req.body);
+    const project = await prisma.project.create({ data: { ownerId: req.user.id, ...input } });
+    res.status(201).json({ project });
+  } catch (error) { next(error); }
+});
+
+app.get('/api/projects/:id', requireAuth, async (req, res, next) => {
+  try {
+    const project = await prisma.project.findFirst({ where: { id: req.params.id, ownerId: req.user.id } });
+    if (!project) return res.status(404).json({ error: 'Project not found.' });
+    res.json({ project });
+  } catch (error) { next(error); }
+});
+
+app.put('/api/projects/:id', requireAuth, async (req, res, next) => {
+  try {
+    const input = projectSchema.parse(req.body);
+    const result = await prisma.project.updateMany({ where: { id: req.params.id, ownerId: req.user.id }, data: input });
+    if (!result.count) return res.status(404).json({ error: 'Project not found.' });
+    const project = await prisma.project.findUnique({ where: { id: req.params.id } });
+    res.json({ project });
+  } catch (error) { next(error); }
+});
+
+app.delete('/api/projects/:id', requireAuth, async (req, res, next) => {
+  try {
+    const result = await prisma.project.deleteMany({ where: { id: req.params.id, ownerId: req.user.id } });
+    if (!result.count) return res.status(404).json({ error: 'Project not found.' });
+    res.status(204).end();
+  } catch (error) { next(error); }
+});
+
+app.use((error, _req, res, _next) => {
+  if (error instanceof z.ZodError) return res.status(400).json({ error: 'Invalid input.', details: error.issues });
+  if (error.code === 'P2002') return res.status(409).json({ error: 'That email or username is already in use.' });
+  console.error(error);
+  res.status(500).json({ error: 'An unexpected server error occurred.' });
+});
+
+const server = app.listen(PORT, () => console.log(`Mavlo API listening on port ${PORT}`));
+async function shutdown() {
+  server.close(async () => { await prisma.$disconnect(); process.exit(0); });
+}
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);
