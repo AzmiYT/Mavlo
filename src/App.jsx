@@ -232,6 +232,18 @@ export default function App() {
   const [adminLoading, setAdminLoading] = useState(false);
   const [adminError, setAdminError] = useState('');
   const [adminNotice, setAdminNotice] = useState('');
+  const [adminTab, setAdminTab] = useState('Overview');
+  const [adminCodes, setAdminCodes] = useState([]);
+  const [codeRewardType, setCodeRewardType] = useState('PREMIUM_DAYS');
+  const [codeRewardDays, setCodeRewardDays] = useState(1);
+  const [codeCount, setCodeCount] = useState(1);
+  const [codeMaxUses, setCodeMaxUses] = useState(1);
+  const [codeExpiry, setCodeExpiry] = useState('');
+  const [generatedCodes, setGeneratedCodes] = useState([]);
+  const [showRedeem, setShowRedeem] = useState(false);
+  const [redeemValue, setRedeemValue] = useState('');
+  const [redeemMessage, setRedeemMessage] = useState('');
+  const [redeemBusy, setRedeemBusy] = useState(false);
 
 
 
@@ -270,18 +282,38 @@ export default function App() {
     if (!authToken || !['ADMIN','OWNER'].includes(authUser?.role)) return;
     setAdminLoading(true); setAdminError('');
     try {
-      const [overview, users] = await Promise.all([
-        cloudRequest('/api/admin/overview'),
-        cloudRequest('/api/admin/users?q=' + encodeURIComponent(query))
-      ]);
+      const requests = [cloudRequest('/api/admin/overview'), cloudRequest('/api/admin/users?q=' + encodeURIComponent(query))];
+      if (authUser?.role === 'OWNER') requests.push(cloudRequest('/api/admin/codes'));
+      const [overview, users, codes] = await Promise.all(requests);
       setAdminStats(overview.stats || null);
       setAdminUsers(users.users || []);
+      if (codes) setAdminCodes(codes.codes || []);
     } catch (error) { setAdminError(error.message); }
     finally { setAdminLoading(false); }
   };
   const openAdminDashboard = () => {
-    setShowAdmin(true); setAdminQuery(''); setAdminNotice('');
+    setShowAdmin(true); setAdminQuery(''); setAdminNotice(''); setAdminTab('Overview');
     loadAdminDashboard('');
+  };
+  const grantUserTime = async (user, field, label) => {
+    const raw = window.prompt('How many days of '+label+' should '+user.username+' receive? Enter 0 to remove it.','30');
+    if (raw === null) return;
+    const days = Number(raw);
+    if (!Number.isInteger(days) || days < 0 || days > 3650) { setAdminError('Enter a whole number from 0 to 3650.'); return; }
+    await updateAdminUser(user.id,{[field]:days});
+  };
+  const createRewardCodes = async (event) => {
+    event.preventDefault(); setAdminError(''); setGeneratedCodes([]);
+    try {
+      const data = await cloudRequest('/api/admin/codes',{method:'POST',body:JSON.stringify({rewardType:codeRewardType,rewardDays:Number(codeRewardDays),count:Number(codeCount),maxRedemptions:Number(codeMaxUses),expiresAt:codeExpiry ? new Date(codeExpiry).toISOString() : null})});
+      setGeneratedCodes(data.codes || []); setAdminNotice('Created '+(data.codes || []).length+' reward code(s).'); await loadAdminDashboard();
+    } catch(error) { setAdminError(error.message); }
+  };
+  const toggleRewardCode = async (code) => { try { await cloudRequest('/api/admin/codes/'+code.id,{method:'PATCH',body:JSON.stringify({disabled:!code.disabledAt})}); await loadAdminDashboard(); } catch(error) { setAdminError(error.message); } };
+  const redeemRewardCode = async (event) => {
+    event.preventDefault(); setRedeemBusy(true); setRedeemMessage('');
+    try { const data=await cloudRequest('/api/codes/redeem',{method:'POST',body:JSON.stringify({code:redeemValue})}); setAuthUser(data.user); setRedeemMessage('Success! '+data.rewardDays+' days added. Expires '+new Date(data.expiresAt).toLocaleString()+'.'); setRedeemValue(''); }
+    catch(error) { setRedeemMessage(error.message); } finally { setRedeemBusy(false); }
   };
   const updateAdminUser = async (id, changes) => {
     try {
@@ -677,7 +709,7 @@ export default function App() {
       <header className="topbar">
         <div className="brand"><img className="brand-mark-image" src={import.meta.env.BASE_URL+'mavlo-studio-mark.svg'} alt="Mavlo Studio"/> <span>mavlo</span><span className="studio-label">STUDIO</span></div>
         <div className="project-title"><span className="status-dot"/>{renamingProject ? <input className="project-name-input" value={projectName} autoFocus onChange={e=>setProjectName(e.target.value)} onBlur={()=>setRenamingProject(false)} onKeyDown={e=>{if(e.key==="Enter")setRenamingProject(false)}}/> : <button className="project-name-button" onClick={()=>setRenamingProject(true)}>{projectName}<ChevronDown size={14}/></button>}<span className="save-status">{storageFull ? 'Not saved: browser storage is full' : saved ? 'Saved on this device' : 'Saving…'}</span></div>
-        <div className="top-actions"><button className="preview-button account-trigger" onClick={()=>authUser ? signOut() : (setAuthError(''),setShowAuth(true))}>{authUser ? authUser.username + ' · Sign out' : 'Sign in'}</button>{authUser && ['ADMIN','OWNER'].includes(authUser.role) && <button className="preview-button admin-trigger" onClick={openAdminDashboard}>Admin</button>}<button className="preview-button mavlo-search-trigger" onClick={()=>setShowMavloSearch(true)}><Search size={15}/> Search</button><button className="preview-button" onClick={()=>{saveToProjectLibrary();setShowProjects(true);}}>Projects</button>
+        <div className="top-actions"><button className="preview-button account-trigger" onClick={()=>authUser ? signOut() : (setAuthError(''),setShowAuth(true))}>{authUser ? authUser.username + ' · Sign out' : 'Sign in'}</button>{authUser && <button className="preview-button" onClick={()=>{setRedeemMessage('');setShowRedeem(true);}}>Redeem code</button>}{authUser && ['ADMIN','OWNER'].includes(authUser.role) && <button className="preview-button admin-trigger" onClick={openAdminDashboard}>Admin</button>}<button className="preview-button mavlo-search-trigger" onClick={()=>setShowMavloSearch(true)}><Search size={15}/> Search</button><button className="preview-button" onClick={()=>{saveToProjectLibrary();setShowProjects(true);}}>Projects</button>
           <button className="icon-button" title="Undo (Ctrl+Z)" onClick={undo} disabled={historyIndex===0}><Undo2 size={17}/></button>
           <button className="icon-button" title="Redo (Ctrl+Y)" onClick={redo} disabled={historyIndex>=history.length-1}><Redo2 size={17}/></button>
           <span className="top-divider"/>
@@ -687,24 +719,21 @@ export default function App() {
       </header>
 
 
-      {showAdmin && <div className="help-backdrop admin-backdrop" onClick={()=>setShowAdmin(false)}><section className="admin-dialog" onClick={e=>e.stopPropagation()}>
-        <div className="admin-head"><div><span className="eyebrow">MAVLO CONTROL CENTER</span><h2>Admin dashboard</h2><p>Platform overview and account management.</p></div><button className="icon-button" onClick={()=>setShowAdmin(false)}><X size={18}/></button></div>
-        {adminError && <p className="admin-error" role="alert">{adminError}</p>}
-        {adminNotice && <p className="admin-notice" role="status">{adminNotice}</p>}
-        <div className="admin-stats">
-          <article><span>Total users</span><strong>{adminStats?.users ?? '—'}</strong></article>
-          <article><span>Total websites</span><strong>{adminStats?.projects ?? '—'}</strong></article>
-          <article><span>Public websites</span><strong>{adminStats?.publicProjects ?? '—'}</strong></article>
-          <article><span>Suspended users</span><strong>{adminStats?.suspendedUsers ?? '—'}</strong></article>
-        </div>
-        <div className="admin-users-head"><div><h3>Users</h3><p>Latest accounts, up to 100 results.</p></div><button className="preview-button" onClick={()=>loadAdminDashboard()}>Refresh</button></div>
-        <input className="admin-search" value={adminQuery} onChange={e=>setAdminQuery(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')loadAdminDashboard(adminQuery);}} placeholder="Search username or email…"/>
-        <div className="admin-user-list">{adminLoading ? <p className="empty-projects">Loading dashboard…</p> : adminUsers.length ? adminUsers.map(user=><article className="admin-user-row" key={user.id}>
-          <div className="admin-user-main"><strong>{user.username}</strong><span>{user.email}</span><small>{user.role} · Joined {new Date(user.createdAt).toLocaleDateString()}{user.suspendedAt ? ' · Suspended' : ''}</small></div>
-          {authUser.role==='OWNER' && user.role!=='OWNER' && <div className="admin-user-actions"><select aria-label={'Role for '+user.username} value={user.role} onChange={e=>updateAdminUser(user.id,{role:e.target.value})}><option value="USER">User</option><option value="MODERATOR">Moderator</option><option value="ADMIN">Admin</option></select><button className="admin-action-button" onClick={()=>updateAdminUser(user.id,{suspended:!user.suspendedAt})}>{user.suspendedAt ? 'Unsuspend' : 'Suspend'}</button></div>}
-        </article>) : <p className="empty-projects">No users found.</p>}</div>
-        <div className="admin-foot"><span>Signed in as {authUser?.username} · {authUser?.role}</span><span>Owner controls are restricted to the account owner.</span></div>
+      {showAdmin && <div className="help-backdrop admin-backdrop" onClick={()=>setShowAdmin(false)}><section className="admin-dialog admin-dialog-expanded" onClick={e=>e.stopPropagation()}>
+        <div className="admin-head"><div><span className="eyebrow">MAVLO CONTROL CENTER</span><h2>Admin dashboard</h2><p>Manage the platform, accounts, premium access and reward codes.</p></div><button className="icon-button" onClick={()=>setShowAdmin(false)}><X size={18}/></button></div>
+        {adminError && <p className="admin-error" role="alert">{adminError}</p>}{adminNotice && <p className="admin-notice" role="status">{adminNotice}</p>}
+        <nav className="admin-nav">{['Overview','Users','Premium','Codes'].map(tab=><button className={adminTab===tab?'active':''} key={tab} onClick={()=>setAdminTab(tab)}>{tab}</button>)}</nav>
+        {adminTab==='Overview' && <div className="admin-stats admin-stats-rich">
+          <article><span>Total users</span><strong>{adminStats?.users ?? '—'}</strong></article><article><span>Total websites</span><strong>{adminStats?.projects ?? '—'}</strong></article><article><span>Public websites</span><strong>{adminStats?.publicProjects ?? '—'}</strong></article><article><span>Suspended users</span><strong>{adminStats?.suspendedUsers ?? '—'}</strong></article><article><span>Active premium</span><strong>{adminStats?.premiumUsers ?? '—'}</strong></article><article><span>No-watermark access</span><strong>{adminStats?.noWatermarkUsers ?? '—'}</strong></article><article><span>Reward codes</span><strong>{adminStats?.codes ?? '—'}</strong></article><article><span>Redemptions</span><strong>{adminStats?.redemptions ?? '—'}</strong></article>
+        </div>}
+        {adminTab==='Users' && <><div className="admin-users-head"><div><h3>Account management</h3><p>Search, moderate and manage account access.</p></div><button className="preview-button" onClick={()=>loadAdminDashboard()}>Refresh</button></div><input className="admin-search" value={adminQuery} onChange={e=>setAdminQuery(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')loadAdminDashboard(adminQuery);}} placeholder="Search username or email…"/><div className="admin-user-list">{adminLoading?<p className="empty-projects">Loading accounts…</p>:adminUsers.map(user=><article className="admin-user-row admin-user-row-rich" key={user.id}><div className="admin-user-main"><strong>{user.username}</strong><span>{user.email}</span><small>{user.role} · Joined {new Date(user.createdAt).toLocaleDateString()}</small><small>Premium: {user.premiumUntil && new Date(user.premiumUntil)>new Date()?new Date(user.premiumUntil).toLocaleDateString():'Inactive'} · No watermark: {user.noWatermarkUntil && new Date(user.noWatermarkUntil)>new Date()?new Date(user.noWatermarkUntil).toLocaleDateString():'Inactive'}</small></div>{authUser.role==='OWNER'&&user.role!=='OWNER'&&<div className="admin-user-actions admin-user-actions-rich"><select value={user.role} onChange={e=>updateAdminUser(user.id,{role:e.target.value})}><option value="USER">User</option><option value="MODERATOR">Moderator</option><option value="ADMIN">Admin</option></select><button className="admin-action-button" onClick={()=>grantUserTime(user,'premiumDays','Premium')}>+ Premium</button><button className="admin-action-button" onClick={()=>grantUserTime(user,'noWatermarkDays','No watermark')}>+ No watermark</button><button className="admin-action-button" onClick={()=>updateAdminUser(user.id,{suspended:!user.suspendedAt})}>{user.suspendedAt?'Unsuspend':'Suspend'}</button></div>}</article>)}</div></>}
+        {adminTab==='Premium' && <div className="admin-premium-panel"><h3>Premium access</h3><p>Grant timed Premium or no-watermark access from the Users section. Added time stacks on top of existing active time.</p><div className="admin-premium-cards"><article><strong>{adminStats?.premiumUsers??0}</strong><span>Active Premium users</span></article><article><strong>{adminStats?.noWatermarkUsers??0}</strong><span>Active no-watermark users</span></article></div><button className="publish-button" onClick={()=>setAdminTab('Users')}>Manage user entitlements</button></div>}
+        {adminTab==='Codes' && <div className="admin-codes-panel"><div className="admin-users-head"><div><h3>Reward code maker</h3><p>Create redeemable codes for Premium or no-watermark access.</p></div></div><form className="admin-code-form" onSubmit={createRewardCodes}><label>Reward<select value={codeRewardType} onChange={e=>setCodeRewardType(e.target.value)}><option value="PREMIUM_DAYS">Premium access</option><option value="NO_WATERMARK_DAYS">No watermark</option></select></label><label>Duration in days<input type="number" min="1" max="3650" value={codeRewardDays} onChange={e=>setCodeRewardDays(e.target.value)} required/></label><label>Number of codes<input type="number" min="1" max="50" value={codeCount} onChange={e=>setCodeCount(e.target.value)} required/></label><label>Uses per code<input type="number" min="1" max="100000" value={codeMaxUses} onChange={e=>setCodeMaxUses(e.target.value)} required/></label><label>Expiry (optional)<input type="datetime-local" value={codeExpiry} onChange={e=>setCodeExpiry(e.target.value)}/></label><button className="publish-button" type="submit">Generate reward codes</button></form>
+          {generatedCodes.length>0&&<div className="generated-codes"><strong>New codes — copy and store these now</strong><button className="preview-button" onClick={()=>navigator.clipboard?.writeText(generatedCodes.map(item=>item.code).join('\n'))}>Copy all</button>{generatedCodes.map(item=><code key={item.id}>{item.code}</code>)}</div>}
+          <h3 className="admin-code-list-title">Existing codes</h3><div className="admin-user-list">{adminCodes.map(code=><article className="admin-user-row" key={code.id}><div className="admin-user-main"><strong>{code.code}</strong><span>{code.rewardType==='PREMIUM_DAYS'?'Premium':'No watermark'} · {code.rewardDays} days</span><small>{code.redemptionCount}/{code.maxRedemptions} used{code.expiresAt?' · Expires '+new Date(code.expiresAt).toLocaleDateString():''}{code.disabledAt?' · Disabled':''}</small></div><div className="admin-user-actions"><button className="admin-action-button" onClick={()=>navigator.clipboard?.writeText(code.code)}>Copy</button><button className="admin-action-button" onClick={()=>toggleRewardCode(code)}>{code.disabledAt?'Enable':'Disable'}</button></div></article>)}</div></div>}
+        <div className="admin-foot"><span>Signed in as {authUser?.username} · {authUser?.role}</span><span>Owner-only controls are protected by the API.</span></div>
       </section></div>}
+      {showRedeem && <div className="help-backdrop" onClick={()=>setShowRedeem(false)}><section className="auth-dialog" onClick={e=>e.stopPropagation()}><div className="help-head"><div><span className="eyebrow">MAVLO REWARDS</span><h2>Redeem a code</h2><p>Unlock Premium or no-watermark access.</p></div><button className="icon-button" onClick={()=>setShowRedeem(false)}><X size={18}/></button></div><form className="auth-form" onSubmit={redeemRewardCode}><label>Reward code<input value={redeemValue} onChange={e=>setRedeemValue(e.target.value.toUpperCase())} placeholder="MAVLO-XXXXXXXXXX" required maxLength={64}/></label>{redeemMessage&&<p className="auth-error">{redeemMessage}</p>}<button className="publish-button auth-submit" type="submit" disabled={redeemBusy}>{redeemBusy?'Redeeming…':'Redeem code'}</button></form></section></div>}
       {showAuth && <div className="help-backdrop" onClick={()=>setShowAuth(false)}><section className="auth-dialog" onClick={e=>e.stopPropagation()}>
         <div className="help-head"><div><span className="eyebrow">YOUR MAVLO ACCOUNT</span><h2>{authMode === 'register' ? 'Create your account' : 'Welcome back'}</h2><p>{authMode === 'register' ? 'Create an account to start using cloud features.' : 'Sign in to your Mavlo workspace.'}</p></div><button className="icon-button" onClick={()=>setShowAuth(false)}><X size={18}/></button></div>
         <form className="auth-form" onSubmit={submitAuth}>
