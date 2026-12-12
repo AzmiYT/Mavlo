@@ -80,6 +80,7 @@ function Block({ block, selected, onSelect, onEdit, preview, onDragStart, onDrop
   return (
     <section {...common}>
       {!preview && selected && <span className="selected-tag"> {block.htmlTag ? '<'+block.htmlTag+'>' : block.type} </span>}
+      {!preview && selected && block.type.startsWith('html-') && <span className="html-resize-handle" title="Resize element" onPointerDown={e=>{e.preventDefault();e.stopPropagation();const sx=e.clientX,sy=e.clientY,sw=block.width||240,sh=block.height||160;const move=ev=>onEdit(block.id,{width:Math.max(40,sw+ev.clientX-sx),height:Math.max(24,sh+ev.clientY-sy)});const up=()=>{window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up);};window.addEventListener('pointermove',move);window.addEventListener('pointerup',up,{once:true});}}/>}
       {block.type.startsWith('html-') && (() => {
         const tag = block.htmlTag || block.type.slice(5);
         const content = block.title || block.text || tag;
@@ -213,7 +214,7 @@ export default function App() {
   useEffect(() => { try { localStorage.setItem('mavlo-project-library', JSON.stringify(projectLibrary)); } catch { setStorageFull(true); } }, [projectLibrary]);
   const saveToProjectLibrary = () => { const record = { id: crypto.randomUUID(), name: projectName, pages, activePageId, updatedAt: Date.now() }; setProjectLibrary(items => [record, ...items.filter(item => item.name !== projectName)]); setSaved(true); };
   const openSavedProject = project => { setPages(project.pages); setActivePageId(project.activePageId || project.pages[0]?.id); setProjectName(project.name); setSelected(null); setShowProjects(false); };
-  const createNewProject = () => { const page = { id: crypto.randomUUID(), name: 'Home', blocks: [makeBlock('navbar'), makeBlock('hero'), makeBlock('columns'), makeBlock('footer')] }; setPages([page]); setActivePageId(page.id); setProjectName('Untitled website'); setSelected(null); setPreview(false); setShowProjects(false); };
+  const createNewProject = () => { const page = { id: crypto.randomUUID(), name: 'Home', blocks: [] }; setPages([page]); setActivePageId(page.id); setProjectName('Untitled website'); setSelected(null); setPreview(false); setShowProjects(false); };
   const deleteSavedProject = id => setProjectLibrary(items => items.filter(item => item.id !== id));
   const exportWebsite = () => {
     const esc = value => String(value ?? '').replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
@@ -499,8 +500,8 @@ export default function App() {
         <main className="canvas-area" onClick={() => setSelected(null)}>
           <div className="canvas-toolbar"><div className="breadcrumb"><span>{projectName}</span><ChevronRight size={13}/><strong>{pageName}</strong></div><div className="canvas-tools"><button className={device === 'desktop' ? 'chosen' : ''} onClick={(e) => {e.stopPropagation();setDevice('desktop')}} title="Desktop"><Monitor size={16}/></button><button className={device === 'mobile' ? 'chosen' : ''} onClick={(e) => {e.stopPropagation();setDevice('mobile')}} title="Mobile"><Smartphone size={16}/></button><span className="zoom-label">{device === 'desktop' ? '100%' : 'Mobile'}</span></div></div>
           <div className={`page-stage ${dragged ? 'is-drop-target' : ''}`} onDragOver={event => { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; }} onDrop={event => { event.preventDefault(); handleDrop(null); }}><div className={`website-page ${device === 'mobile' ? 'mobile-page' : ''}`} style={{width:device==='mobile'?390:'100%'}} onClick={e => e.stopPropagation()}>
-            {blocks.length === 0 ? <div className="empty-page"><div className="empty-icon"><LayoutTemplate size={25}/></div><h2>Your page is a blank canvas.</h2><p>Add an element from the left to get started.</p><button onClick={() => addBlock('hero')}><Plus size={15}/> Add your first element</button></div> : blocks.filter(block => !block.parentId).map(block => renderBlock(block))}
-            {!preview && <button className="add-section" onClick={() => addBlock('hero')}><Plus size={15}/> Add section</button>}
+            {blocks.length === 0 ? <div className="empty-page"><div className="empty-icon"><LayoutTemplate size={25}/></div><h2>Your page is a blank canvas.</h2><p>Add an element from the left to get started.</p><button onClick={() => addBlock('html-section')}><Plus size={15}/> Add your first element</button></div> : blocks.filter(block => !block.parentId).map(block => renderBlock(block))}
+            {!preview && <button className="add-section" onClick={() => addBlock('html-section')}><Plus size={15}/> Add section</button>}
           </div></div>
           <div className="canvas-footer"><span><span className="footer-dot"/> Your site is private until you publish it.</span><span>Made with <b>mavlo</b></span></div>
         </main>
