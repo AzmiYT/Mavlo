@@ -129,3 +129,16 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid #655
 @media(prefers-reduced-motion:reduce){.page-stage.is-drop-target .website-page:after,.site-block.is-selected .resize-handle{animation:none}}
 
 .kit-accordion{width:100%;padding:14px 16px;border:1px solid #e8e7ef;border-radius:8px;background:#fff}.kit-accordion summary{cursor:pointer;font-weight:700;font-size:13px}.kit-accordion p{margin:12px 0 0}
+
+/* Mavlo visual design + nested frames */
+.free-container{position:relative;display:block!important;padding:24px!important;text-align:left!important;min-height:180px!important;border:1px dashed #aaa1e8!important;background:#fbfaff!important;box-sizing:border-box}
+.container-label{display:block;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#9992bd;margin-bottom:12px}
+.container-children{display:flex;flex-wrap:wrap;align-items:flex-start;align-content:flex-start;gap:12px;min-height:48px;width:100%;box-sizing:border-box}
+.container-empty,.kit-empty-area small{display:block;color:#aaa5c2;font-size:11px;padding:10px 0}
+.free-container>.container-children:empty:after{content:'Drop elements here';display:block;color:#aaa5c2;font-size:11px;padding:10px 0}
+.kit-empty-area{display:block!important;padding:18px!important;box-sizing:border-box}
+.kit-empty-area>span{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.04em;color:#9992bd;margin-bottom:12px}
+.kit-empty-area .container-children{min-height:54px}
+.site-block{position:relative;box-sizing:border-box}
+.site-block.is-selected{z-index:5}
+.block-textBox{position:absolute!important}
