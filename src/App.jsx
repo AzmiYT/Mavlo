@@ -319,6 +319,23 @@ export default function App() {
   };
 
   useEffect(() => {
+    if (!cloudProjectId || !authToken) return;
+    const timer = window.setTimeout(async () => {
+      try {
+        setCloudSaving(true);
+        const data = await cloudRequest('/api/projects/' + cloudProjectId, {
+          method: 'PUT',
+          body: JSON.stringify({ name: projectName.trim() || 'Untitled website', visibility: 'PRIVATE', document: { pages, activePageId } })
+        });
+        setCloudProjects(items => items.map(item => item.id === cloudProjectId ? data.project : item));
+        setCloudMessage('All changes saved to your Mavlo cloud.');
+      } catch (error) { setCloudMessage('Cloud save failed: ' + error.message); }
+      finally { setCloudSaving(false); }
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [pages, activePageId, projectName, cloudProjectId, authToken]);
+
+  useEffect(() => {
     if (!authUser || !authToken) { setCloudProjects([]); setCloudProjectId(null); return; }
     refreshCloudProjects();
   }, [authUser?.id, authToken]);
