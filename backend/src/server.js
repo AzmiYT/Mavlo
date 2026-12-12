@@ -113,10 +113,19 @@ app.post('/api/billing/test/complete', requireAuth, async (req, res, next) => {
       const now = new Date();
       const currentExpiry = req.user.premiumUntil;
       const premiumUntil = new Date(Math.max(now.getTime(), currentExpiry?.getTime() || 0) + plan.days * 86400000);
-      const updatedPayment = await tx.payment.update({
-        where: { id: payment.id },
+      const claimed = await tx.payment.updateMany({
+        where: { id: payment.id, status: 'PENDING' },
         data: { status: 'SUCCEEDED', paidAt: now },
       });
+      if (!claimed.count) {
+        const latest = await tx.payment.findUnique({ where: { id: payment.id } });
+        if (latest?.status === 'SUCCEEDED') {
+          const user = await tx.user.findUnique({ where: { id: req.user.id } });
+          return { payment: latest, user, alreadyCompleted: true };
+        }
+        throw Object.assign(new Error('This payment has already been processed.'), { status: 409 });
+      }
+      const updatedPayment = await tx.payment.findUnique({ where: { id: payment.id } });
       const user = await tx.user.update({
         where: { id: req.user.id },
         data: { premiumUntil, premiumForever: false },
@@ -258,7 +267,7 @@ app.get('/api/admin/overview', requireAuth, requireRole('ADMIN', 'OWNER'), async
       prisma.user.count(), prisma.project.count(),
       prisma.project.count({ where: { visibility: 'PUBLIC', publishedAt: { not: null } } }),
       prisma.user.count({ where: { suspendedAt: { not: null } } }),
-      prisma.user.count({ where: { premiumUntil: { gt: new Date() } } }),
+      prisma.user.count({ where: { OR: [{ premiumForever: true }, { premiumUntil: { gt: new Date() } }] } }),
       prisma.user.count({ where: { noWatermarkUntil: { gt: new Date() } } }),
       prisma.premiumCode.count(), prisma.codeRedemption.count(),
     ]);
@@ -271,7 +280,7 @@ app.get('/api/admin/users', requireAuth, requireRole('ADMIN', 'OWNER'), async (r
     const q = String(req.query.q || '').trim().slice(0, 80);
     const users = await prisma.user.findMany({
       where: q ? { OR: [{ username: { contains: q, mode: 'insensitive' } }, { email: { contains: q, mode: 'insensitive' } }] } : {},
-      select: { id: true, username: true, email: true, role: true, suspendedAt: true, createdAt: true, premiumUntil: true, noWatermarkUntil: true },
+      select: { id: true, username: true, email: true, role: true, suspendedAt: true, createdAt: true, premiumUntil: true, premiumForever: true, noWatermarkUntil: true },
       orderBy: { createdAt: 'desc' }, take: 100,
     });
     res.json({ users });
