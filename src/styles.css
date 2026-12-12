@@ -216,3 +216,52 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 @media(max-width:760px){.help-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.help-dialog{padding:16px}.element-card small{display:none}}
 
 .position-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.position-fields .field-label{min-width:0}.position-fields input{width:100%;min-width:0;box-sizing:border-box}
+
+/* Responsive workspace navigation and accessible panel drawers */
+.mobile-panel-toggle{display:none;width:30px;height:30px;place-items:center;border:1px solid #e8e7f0;background:#fff;color:#6658df;border-radius:9px}
+@media(max-width:760px){
+  .app-shell{height:100dvh;min-height:0;overflow:hidden}
+  .topbar{height:58px;min-height:58px;padding:0 10px;gap:8px}
+  .brand{font-size:18px;gap:6px}
+  .brand-mark-image{width:28px;height:28px}
+  .top-actions{gap:5px}
+  .top-actions .preview-button{height:32px;font-size:10px}
+  .top-actions .publish-button{height:32px;font-size:10px}
+  .top-actions .publish-button svg{display:none}
+  .project-title{display:none}
+  .workspace{position:relative;min-height:0}
+  .mobile-panel-toggle{display:grid}
+  .canvas-area{width:100%;min-width:0}
+  .canvas-toolbar{height:43px;padding:0 9px}
+  .breadcrumb{max-width:42%;overflow:hidden;white-space:nowrap}
+  .breadcrumb span{overflow:hidden;text-overflow:ellipsis}
+  .canvas-tools{gap:3px}
+  .page-stage{padding:14px 9px 26px;justify-content:flex-start}
+  .website-page{width:100%!important;max-width:none;min-height:calc(100dvh - 190px);border-radius:12px}
+  .mobile-page{width:min(390px,100%)!important;margin:0 auto}
+  .left-panel,.right-panel{display:none;position:absolute;top:0;bottom:0;width:min( min(88vw,340px), 340px);z-index:20;box-shadow:0 14px 45px #17152530;overflow:hidden}
+  .left-panel.mobile-open{display:flex;left:0;animation:mavloDrawerLeft .18s ease both}
+  .right-panel.mobile-open{display:flex;right:0;animation:mavloDrawerRight .18s ease both}
+  .element-groups{min-height:0}
+  .element-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .element-card{min-height:112px;height:auto;flex-direction:column;align-items:stretch;padding:9px}
+  .element-card small{display:-webkit-box}
+  .tip-card{margin:10px 12px}
+  .panel-tabs{flex-shrink:0}
+  .file-actions{display:flex;flex-wrap:wrap}
+  .right-heading{flex-shrink:0}
+  .properties,.page-settings{overflow:auto}
+  .bottom-hint{display:none}
+  .canvas-footer{height:28px}
+}
+@media(max-width:420px){
+  .studio-label{display:none}
+  .top-actions .preview-button{padding:0 7px}
+  .top-actions .publish-button{padding:0 8px}
+  .zoom-label{display:none}
+  .canvas-tools button:not(.mobile-panel-toggle){width:25px}
+  .empty-page{min-height:420px}
+  .empty-page h2{font-size:16px}
+}
+@keyframes mavloDrawerLeft{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:translateX(0)}}
+@keyframes mavloDrawerRight{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:translateX(0)}}
