@@ -302,6 +302,14 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .mavlo-result strong{font-size:12px;color:#343444}
 .mavlo-result small{font-size:10px;color:#9291a1}
 .result-tag{margin-left:auto;padding:4px 7px;border-radius:6px;background:#f4f3f8;color:#858398;font-size:9px}
+.cloud-project-section{display:flex;flex-direction:column;gap:10px;padding:14px;border:1px solid #e9e6fb;background:#faf9ff;border-radius:14px}
+.cloud-section-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.cloud-section-head>strong,.local-project-heading strong{font-size:12px;color:#444357}
+.cloud-section-head .preview-button{height:30px;font-size:11px}
+.cloud-project-card{background:#fff;border-radius:10px;border:1px solid #efedf5;padding:7px 9px}
+.cloud-message{margin:0;color:#6b60bd;font-size:11px;line-height:1.4}
+.local-project-heading{padding:2px 0}
+
 .auth-dialog{width:min(440px,94vw);background:#fff;border:1px solid #ecebf3;border-radius:20px;padding:26px;box-shadow:0 25px 90px #17152535;display:flex;flex-direction:column;gap:18px;animation:mavloRise .22s ease}
 .auth-form{display:flex;flex-direction:column;gap:13px}
 .auth-form label{display:flex;flex-direction:column;gap:7px;color:#555568;font-size:11px;font-weight:700}
