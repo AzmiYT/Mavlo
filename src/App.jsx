@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlignLeft, ArrowDown, ArrowUp, Check, ChevronDown, ChevronRight,
-  CircleHelp, Columns2, Eye, FilePlus2, Globe2, Heading1, Image, Moon, Sun,
+  CircleHelp, Columns2, Eye, FilePlus2, FileCode2, FolderOpen, Globe2, Heading1, Image, Moon, Sun,
   LayoutTemplate, Link2, List, Menu, Monitor, MousePointer2, Plus,
   Redo2, Search, Settings2, ShieldCheck, Smartphone, Sparkles, Square, Trash2,
   Type, Undo2, X, Box as BoxIcon, Circle, Upload, Copy
@@ -202,6 +202,12 @@ export default function App() {
   const [selected, setSelected] = useState(null);
   const [showHelp, setShowHelp] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [showCodeModal, setShowCodeModal] = useState(false);
+  const [codeModalMode, setCodeModalMode] = useState('export');
+  const [htmlCode, setHtmlCode] = useState('');
+  const [showPublish, setShowPublish] = useState(false);
+  const [publishSlug, setPublishSlug] = useState('');
+  const [publishMessage, setPublishMessage] = useState('');
   const [colorTheme, setColorTheme] = useState(() => localStorage.getItem('mavlo-color-theme') || 'light');
   const [activeTab, setActiveTab] = useState('Elements');
   const [search, setSearch] = useState('');
@@ -469,7 +475,7 @@ export default function App() {
   const openSavedProject = project => { setPages(project.pages); setActivePageId(project.activePageId || project.pages[0]?.id); setProjectName(project.name); setSelected(null); setShowProjects(false); };
   const createNewProject = () => { const page = { id: crypto.randomUUID(), name: 'Home', blocks: [] }; setPages([page]); setActivePageId(page.id); setProjectName('Untitled website'); setCloudProjectId(null); setSelected(null); setPreview(false); setShowProjects(false); };
   const deleteSavedProject = id => setProjectLibrary(items => items.filter(item => item.id !== id));
-  const exportWebsite = () => {
+  const exportWebsite = (download = true) => {
     const esc = value => String(value ?? '').replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
     const styleOf = b => [
         b.color && 'color:'+esc(b.color),
@@ -525,9 +531,18 @@ export default function App() {
     };
     const parts = blocks.filter(b => !b.parentId).map(b => '<div style="'+styleOf(b)+'">'+renderBlock(b)+'</div>').join('');
     const html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(projectName)+'</title><style>*{box-sizing:border-box}body{margin:0;font:16px Arial,sans-serif;color:#20232b}header,footer{padding:24px 7%;display:flex;justify-content:space-between;gap:20px;border-bottom:1px solid #eee}section{padding:64px 8%;max-width:1200px;margin:auto}.hero{background:#f4f1ff;min-height:480px;padding-top:90px}.hero h1{font-size:clamp(40px,7vw,76px);max-width:760px}.hero p{font-size:19px;color:#747987}.button{display:inline-block;background:#6557e8;color:white;padding:14px 22px;border-radius:9px;text-decoration:none}.columns{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center}.art{background:#f2efff;border-radius:18px;padding:60px;text-align:center}footer{display:block;background:#fafafa}@media(max-width:650px){.columns{grid-template-columns:1fr}header{display:block}section{padding:42px 7%}}</style></head><body>'+parts+'</body></html>';
-    const url = URL.createObjectURL(new Blob([html], {type:'text/html'}));
-    const a = document.createElement('a'); a.href=url; a.download=(projectName || 'mavlo-site').replace(/[^a-z0-9-_]+/gi,'-').toLowerCase()+'.html'; a.click(); URL.revokeObjectURL(url);
+    if (download) { const url = URL.createObjectURL(new Blob([html], {type:'text/html'})); const a = document.createElement('a'); a.href=url; a.download=(projectName || 'mavlo-site').replace(/[^a-z0-9-_]+/gi,'-').toLowerCase()+'.html'; a.click(); URL.revokeObjectURL(url); }
+    return html;
   };
+  const openCodeExport = () => { setHtmlCode(exportWebsite(false)); setCodeModalMode('export'); setShowCodeModal(true); };
+  const importWebsiteCode = code => {
+    const doc = new DOMParser().parseFromString(String(code), 'text/html'); const imported=[];
+    doc.body.querySelectorAll('h1,h2,h3,p,a,img,header,footer').forEach(node=>{const value=(node.innerText||node.getAttribute('alt')||node.textContent||'').trim();if(!value&&node.tagName!=='IMG')return;if(/^H[1-3]$/.test(node.tagName))imported.push({...makeBlock('heading'),title:value});else if(node.tagName==='P')imported.push({...makeBlock('text'),text:value});else if(node.tagName==='A')imported.push({...makeBlock('link'),title:value});else if(node.tagName==='IMG')imported.push({...makeBlock('image'),title:node.getAttribute('alt')||'Imported image'});else if(node.tagName==='HEADER')imported.push({...makeBlock('navbar'),title:value.slice(0,60)});else if(node.tagName==='FOOTER')imported.push({...makeBlock('footer'),title:value.slice(0,60)});});
+    if(!imported.length){setPublishMessage('No supported content elements were found in that HTML.');return false;} setBlocks(imported);setSelected(null);setSaved(false);setShowCodeModal(false);return true;
+  };
+  const startPublish = () => { if(!authToken){setAuthError('Sign in to publish a website.');setShowAuth(true);return;} if(!cloudProjectId){setPublishMessage('Save this website to your Mavlo cloud projects first.');setShowProjects(true);return;} setPublishSlug((projectName||'my-website').toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''));setPublishMessage('');setShowPublish(true); };
+  const publishWebsite = async () => { try { const data=await cloudRequest('/api/projects/'+cloudProjectId+'/publish',{method:'POST',body:JSON.stringify({slug:publishSlug})});setPublishMessage('Website address reserved: '+data.project.slug+'. Public page hosting is not connected yet.'); } catch(error){setPublishMessage(error.message||'Could not publish website.');} };
+
   const projectInput = useRef(null);
   const exportProjectFile = () => {
     const url = URL.createObjectURL(new Blob([JSON.stringify({ app: 'mavlo', version: 1, name: projectName, pages, activePageId: activePage?.id })], { type: 'application/json' }));
@@ -759,7 +774,7 @@ export default function App() {
           <button className="icon-button" title="Redo (Ctrl+Y)" onClick={redo} disabled={historyIndex>=history.length-1}><Redo2 size={17}/></button>
           <span className="top-divider"/>
           <button className="preview-button" onClick={() => setPreview(!preview)}><Eye size={16}/>{preview ? 'Back to editor' : 'Preview'}</button>
-          <button className="publish-button" onClick={exportWebsite}><Globe2 size={15}/> Export HTML</button>
+          <button className="publish-button" onClick={startPublish}><Globe2 size={15}/> Publish website</button>
         </div>
       </header>
 
@@ -778,11 +793,21 @@ export default function App() {
           <h3 className="admin-code-list-title">Existing codes</h3><div className="admin-user-list">{adminCodes.map(code=><article className="admin-user-row" key={code.id}><div className="admin-user-main"><strong>{code.code}</strong><span>{code.rewardType==='PREMIUM_DAYS'?'Premium':'No watermark'} · {code.rewardDays} days</span><small>{code.redemptionCount}/{code.maxRedemptions} used{code.expiresAt?' · Expires '+new Date(code.expiresAt).toLocaleDateString():''}{code.disabledAt?' · Disabled':''}</small></div><div className="admin-user-actions"><button className="admin-action-button" onClick={()=>navigator.clipboard?.writeText(code.code)}>Copy</button><button className="admin-action-button" onClick={()=>toggleRewardCode(code)}>{code.disabledAt?'Enable':'Disable'}</button></div></article>)}</div></div>}
         <div className="admin-foot"><span>Signed in as {authUser?.username} · {authUser?.role}</span><span>Owner-only controls are protected by the API.</span></div>
       </section></div>}
+      {showCodeModal && <div className="help-backdrop" onClick={()=>setShowCodeModal(false)}><section className="code-modal" onClick={e=>e.stopPropagation()}><div className="help-head"><div><span className="eyebrow">HTML SOURCE</span><h2>{codeModalMode==='export'?'Export HTML code':'Import HTML code'}</h2><p>{codeModalMode==='export'?'Copy your generated website HTML directly.':'Paste HTML to import supported elements into your project.'}</p></div><button className="icon-button" onClick={()=>setShowCodeModal(false)}><X size={18}/></button></div><textarea className="html-code-area" spellCheck="false" value={htmlCode} onChange={e=>setHtmlCode(e.target.value)} placeholder="Paste your HTML code here..."/><div className="code-modal-actions">{codeModalMode==='export'?<button className="publish-button" onClick={()=>navigator.clipboard?.writeText(htmlCode)}> <Copy size={14}/> Copy HTML code</button>:<button className="publish-button" onClick={()=>importWebsiteCode(htmlCode)}>Import code</button>}<button className="preview-button" onClick={()=>setShowCodeModal(false)}>Close</button></div></section></div>}
+      {showPublish && <div className="help-backdrop" onClick={()=>setShowPublish(false)}><section className="settings-dialog publish-dialog" onClick={e=>e.stopPropagation()}><div className="help-head"><div><span className="eyebrow">PUBLISH WEBSITE</span><h2>Choose your website address</h2><p>Publish this saved cloud project under a Mavlo address.</p></div><button className="icon-button" onClick={()=>setShowPublish(false)}><X size={18}/></button></div><label className="publish-slug-label">Website address<input value={publishSlug} onChange={e=>setPublishSlug(e.target.value)} placeholder="my-website"/><small>mavlo.site/{publishSlug||'your-site'}</small></label><button className="publish-button" onClick={publishWebsite}>Publish website</button>{publishMessage&&<p className="publish-result">{publishMessage}</p>}</section></div>}
       {showSettings && <div className="help-backdrop" onClick={()=>setShowSettings(false)}><section className="settings-dialog" onClick={e=>e.stopPropagation()}>
         <div className="help-head"><div><span className="eyebrow">PREFERENCES</span><h2>Settings</h2><p>Customize your Mavlo workspace.</p></div><button className="icon-button" onClick={()=>setShowSettings(false)}><X size={18}/></button></div>
         <div className="settings-section"><div className="settings-section-heading"><strong>Appearance</strong><span>Choose how Mavlo looks.</span></div><div className="theme-options">
           <button className={colorTheme==='light'?'theme-option selected':'theme-option'} onClick={()=>setColorTheme('light')}><span className="theme-swatch light-swatch"><Sun size={20}/></span><span><strong>Light mode</strong><small>Bright and clean</small></span>{colorTheme==='light'&&<Check size={17}/>}</button>
           <button className={colorTheme==='dark'?'theme-option selected':'theme-option'} onClick={()=>setColorTheme('dark')}><span className="theme-swatch dark-swatch"><Moon size={20}/></span><span><strong>Dark mode</strong><small>Easy on the eyes</small></span>{colorTheme==='dark'&&<Check size={17}/>}</button>
+        </div></div>
+        <div className="settings-section"><div className="settings-section-heading"><strong>Import & export</strong><span>Move your website in and out of Mavlo.</span></div><div className="settings-action-grid">
+          <button onClick={()=>{setCodeModalMode('export');setHtmlCode(exportWebsite(false));setShowCodeModal(true);}}><Copy size={16}/><span><strong>Export HTML code</strong><small>View and copy your website source</small></span></button>
+          <button onClick={()=>{setCodeModalMode('import');setHtmlCode('');setShowCodeModal(true);}}><Upload size={16}/><span><strong>Import HTML code</strong><small>Paste HTML directly into Mavlo</small></span></button>
+          <button onClick={exportWebsite}><Globe2 size={16}/><span><strong>Download HTML file</strong><small>Save a ready-to-open website file</small></span></button>
+          <button onClick={exportProjectFile}><FilePlus2 size={16}/><span><strong>Export project file</strong><small>Back up all editable project data</small></span></button>
+          <button onClick={()=>projectInput.current?.click()}><FolderOpen size={16}/><span><strong>Import project file</strong><small>Restore a Mavlo project backup</small></span></button>
+          <button onClick={()=>importInput.current?.click()}><FileCode2 size={16}/><span><strong>Import HTML file</strong><small>Bring in supported HTML content</small></span></button>
         </div></div>
         <div className="settings-section"><div className="settings-section-heading"><strong>Workspace</strong><span>Editor preferences</span></div><div className="settings-info-row"><span>Current project</span><strong>{projectName}</strong></div><div className="settings-info-row"><span>Save location</span><strong>{authUser?'Mavlo cloud + this device':'This device'}</strong></div><div className="settings-info-row"><span>Keyboard shortcuts</span><button className="settings-link" onClick={()=>{setShowSettings(false);setShowHelp(true);}}>View editor help</button></div></div>
         <div className="settings-footer">Mavlo Studio · Workspace settings</div>
@@ -848,11 +873,6 @@ export default function App() {
         {!preview && <aside className={`left-panel ${mobilePanel === "elements" ? "mobile-open" : ""}`}>
           <div className="panel-tabs"><button className={activeTab === 'Elements' ? 'active' : ''} onClick={() => setActiveTab('Elements')}><Plus size={15}/> Elements</button><button className={activeTab === 'Layers' ? 'active' : ''} onClick={() => setActiveTab('Layers')}><Columns2 size={15}/> Layers</button><button className={activeTab === 'Pages' ? 'active' : ''} onClick={() => setActiveTab('Pages')}><FilePlus2 size={15}/> Pages</button></div>
           {activeTab === 'Elements' ? <>
-            <div className="file-actions"><button onClick={()=>importInput.current?.click()}>Import HTML</button><button onClick={exportWebsite}>Export HTML</button><button onClick={exportProjectFile}>Save project file</button><button onClick={()=>projectInput.current?.click()}>Open project file</button><input ref={projectInput} type="file" accept=".json,application/json" hidden onChange={e=>{importProjectFile(e.target.files?.[0]);e.target.value="";}}/><input ref={importInput} type="file" accept=".html,.htm,text/html" hidden onChange={e=>{importWebsite(e.target.files?.[0]);e.target.value="";}}/></div><div className="panel-heading"><div><h2>Add elements</h2><p>Pick a piece to add to your page.</p></div><span className="tiny-spark"><Sparkles size={15}/></span></div>
-            <label className="search-box"><Search size={15}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Find an element..."/><kbd>/</kbd></label>
-            <div className="element-groups">{filtered.map(group => <div className="element-group" key={group.group}><h3>{group.group}</h3><div className="element-grid">{group.items.map(item => <button key={item.type} draggable title={item.hint} className={`element-card ${dragged?.kind === 'new' && dragged.type === item.type ? 'is-dragging' : ''}`} onDragStart={(event) => handleLibraryDragStart(event, item.type)} onDragEnd={() => setDragged(null)} onClick={() => addBlock(item.type)}><span className={`element-thumb thumb-${item.type.slice(5)}`}><i/><b/><em/></span><span className="element-card-name">{item.name}</span><small>{item.hint}</small></button>)}</div></div>)}</div>
-            <div className="tip-card"><div className="tip-icon"><Sparkles size={15}/></div><div><strong>Keep it simple</strong><p>Add a few pieces, then arrange them into your own website.</p></div></div>
-          </> : activeTab === 'Pages' ? <div className="pages-panel"><div className="panel-heading"><div><h2>Your pages</h2><p>{pages.length} {pages.length === 1 ? 'page' : 'pages'} in this website.</p></div></div>{pages.map(page => <button className={page.id === activePage?.id ? 'page-row active' : 'page-row'} key={page.id} onClick={() => { setActivePageId(page.id); setSelected(null); }}><Globe2 size={16}/><span>{page.name}</span>{page.id === activePage?.id && <span className="page-dot"/>}</button>)}<button className="add-page" onClick={() => { const page = { id: crypto.randomUUID(), name: `Page ${pages.length + 1}`, blocks: [] }; setPages(items => [...items, page]); setActivePageId(page.id); setSelected(null); setSaved(false); }}><Plus size={15}/> Add a page</button><button className="add-page" disabled={pages.length < 2} onClick={() => { if (pages.length < 2 || !window.confirm('Delete the page "' + pageName + '"?')) return; const rest = pages.filter(page => page.id !== activePage.id); setPages(rest); setActivePageId(rest[0].id); setSelected(null); }}><Trash2 size={15}/> Delete this page</button></div> : <div className="layers-panel">
             <div className="panel-heading"><div><h2>Layers</h2><p>{blocks.length} elements on this page.</p></div><button className="tiny-spark" title="Expand all layers" onClick={()=>setExpandedLayers({})}><ChevronDown size={15}/></button></div>
             <div className="layer-tree">{(() => {
               const renderLayer = (parentId = null, depth = 0) => blocks.filter(item => (item.parentId || null) === parentId).map(item => {
