@@ -39,6 +39,7 @@ model User {
   updatedAt    DateTime  @updatedAt
   projects     Project[]
   redemptions  CodeRedemption[]
+  payments     Payment[]
 }
 
 model Project {
@@ -81,4 +82,29 @@ model CodeRedemption {
 
   @@unique([userId, codeId])
   @@index([codeId, redeemedAt])
+}
+
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+}
+
+model Payment {
+  id          String        @id @default(cuid())
+  reference   String        @unique
+  userId      String
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  planId      String
+  amountKobo  Int
+  currency    String        @default("NGN")
+  status      PaymentStatus @default(PENDING)
+  provider    String        @default("TEST")
+  paidAt      DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
 }
