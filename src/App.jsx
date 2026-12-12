@@ -377,11 +377,12 @@ export default function App() {
   const canContainBlock = (block) => !!block && (block.type === 'container' || ['div','section','main','header','nav','footer','form'].includes(block.htmlTag) || (block.type.startsWith('kit-') && block.kind === 'layout'));
   const addBlock = (type) => {
     const block = makeBlock(type);
-    const offset = blocks.filter(item => (item.parentId || null) === (blocks.find(x=>x.id===selected)?.id || null)).length;
+    const parent = blocks.find(item => item.id === selected);
+    const parentId = canContainBlock(parent) ? parent.id : null;
+    const offset = blocks.filter(item => (item.parentId || null) === parentId).length;
     block.x = 48 + (offset % 4) * 42;
     block.y = 48 + (offset % 5) * 42;
-    const parent = blocks.find(item => item.id === selected);
-    if (canContainBlock(parent)) block.parentId = parent.id;
+    if (parentId) block.parentId = parentId;
     setBlocks(items => [...items, block]);
     setSelected(block.id);
     setSaved(false);
@@ -517,6 +518,9 @@ export default function App() {
               {current.type.startsWith('kit-') && current.kind === 'button' && <label className="field-label">Button destination<input value={current.href || ''} placeholder="https://example.com" onChange={e=>editBlock(current.id,'href',e.target.value)}/></label>}
               {current.button !== undefined && <label className="field-label">Button label<input value={current.button} onChange={e => editBlock(current.id, 'button', e.target.value)}/></label>}
               {(current.type==='button'||current.type==='link') && <label className="field-label">Link URL<input value={current.href||''} placeholder="https://example.com" onChange={e=>editBlock(current.id,'href',e.target.value)}/></label>}
+              {current.htmlTag === 'img' && <><label className="field-label">Image URL<input value={current.imageUrl || ''} placeholder="https://..." onChange={e=>editBlock(current.id,'imageUrl',e.target.value)}/></label><label className="field-label">Alt text<input value={current.title || ''} onChange={e=>editBlock(current.id,'title',e.target.value)}/></label><label className="field-label">Image fit<select value={current.imageFit || 'cover'} onChange={e=>editBlock(current.id,'imageFit',e.target.value)}><option value="cover">Cover</option><option value="contain">Contain</option></select></label></>}
+              {(current.htmlTag === 'a' || current.htmlTag === 'button') && <label className="field-label">Destination URL<input value={current.href || ''} placeholder="https://..." onChange={e=>editBlock(current.id,'href',e.target.value)}/></label>}
+              {['input','textarea','select'].includes(current.htmlTag) && <label className="field-label">Placeholder / option text<input value={current.placeholder || current.text || ''} onChange={e=>editBlock(current.id,current.htmlTag==='select'?'text':'placeholder',e.target.value)}/></label>}
               {current.type==='image' && <><button className="upload-image-button" onClick={()=>imageInput.current?.click()}><Upload size={14}/> Upload your image</button><input ref={imageInput} hidden type="file" accept="image/*" onChange={e=>{const file=e.target.files?.[0];if(!file)return;if(file.size>1500000){alert('Please choose an image smaller than 1.5 MB.');e.target.value='';return;}const reader=new FileReader();reader.onload=()=>editBlock(current.id,'imageUrl',String(reader.result));reader.readAsDataURL(file);e.target.value='';}}/><label className="field-label">Image URL<input value={current.imageUrl?.startsWith('data:')?'':current.imageUrl||''} placeholder="https://..." onChange={e=>editBlock(current.id,'imageUrl',e.target.value)}/></label><label className="field-label">Alt text<input value={current.title||''} onChange={e=>editBlock(current.id,'title',e.target.value)}/></label><label className="field-label">Image fit<select value={current.imageFit||'cover'} onChange={e=>editBlock(current.id,'imageFit',e.target.value)}><option value="cover">Cover</option><option value="contain">Contain</option></select></label><label className="field-label">Width<input type="number" min="80" value={current.width||520} onChange={e=>editBlock(current.id,'width',Number(e.target.value))}/></label><label className="field-label">Height<input type="number" min="60" value={current.height||280} onChange={e=>editBlock(current.id,'height',Number(e.target.value))}/></label></>}
               {current.type === 'textBox' && <><label className="field-label">Horizontal position<input type="number" value={current.x ?? 120} onChange={e=>editBlock(current.id,'x',Number(e.target.value))}/></label><label className="field-label">Vertical position<input type="number" value={current.y ?? 150} onChange={e=>editBlock(current.id,'y',Number(e.target.value))}/></label><label className="field-label">Width<input type="number" min="80" value={current.width ?? 320} onChange={e=>editBlock(current.id,'width',Number(e.target.value))}/></label></>}
             </div>
