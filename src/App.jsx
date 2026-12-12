@@ -3,7 +3,7 @@ import {
   AlignLeft, ArrowDown, ArrowUp, Check, ChevronDown, ChevronRight,
   CircleHelp, Columns2, Eye, FilePlus2, Globe2, Heading1, Image,
   LayoutTemplate, Link2, List, Menu, Monitor, MousePointer2, Plus,
-  Redo2, Search, Settings2, Smartphone, Sparkles, Square, Trash2,
+  Redo2, Search, Settings2, ShieldCheck, Smartphone, Sparkles, Square, Trash2,
   Type, Undo2, X, Box as BoxIcon, Circle, Upload, Copy
 } from 'lucide-react';
 
