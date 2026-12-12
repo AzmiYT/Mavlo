@@ -218,28 +218,38 @@ export default function App() {
   const deleteSavedProject = id => setProjectLibrary(items => items.filter(item => item.id !== id));
   const exportWebsite = () => {
     const esc = value => String(value ?? '').replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
-    const styleOf = b => [b.color && 'color:'+esc(b.color), b.backgroundColor && 'background:'+esc(b.backgroundColor), b.textAlign && 'text-align:'+esc(b.textAlign)].filter(Boolean).join(';');
-    const renderBlock = b => {
-      const children = blocks.filter(item => item.parentId === b.id).map(child => '<div style="'+styleOf(child)+'">'+renderBlock(child)+'</div>').join('');
-      if (b.type.startsWith('html-')) {
-        const tag = b.htmlTag || b.type.slice(5);
-        const attrs = b.color || b.backgroundColor || b.textAlign ? ' style="'+(b.color?'color:'+esc(b.color)+';':'')+(b.backgroundColor?'background:'+esc(b.backgroundColor)+';':'')+(b.textAlign?'text-align:'+esc(b.textAlign)+';':'')+'"' : '';
-        const content = tag === 'img' ? '<img src="'+esc(b.imageUrl||'')+'" alt="'+esc(b.title||'')+'" style="max-width:100%;width:100%;height:auto;object-fit:'+esc(b.imageFit||'cover')+'">' :
-          tag === 'input' ? '<input placeholder="'+esc(b.placeholder||'')+'">' :
-          tag === 'textarea' ? '<textarea placeholder="'+esc(b.placeholder||'')+'">'+esc(b.text||'')+'</textarea>' :
-          tag === 'select' ? '<select><option>'+esc(b.text||'Choose an option')+'</option></select>' :
-          tag === 'video' ? '<video controls src="'+esc(b.videoUrl||'')+'" style="max-width:100%"></video>' :
-          tag === 'button' ? '<button type="button">'+esc(b.title||'Button')+'</button>' :
-          tag === 'a' ? '<a href="'+esc(safeUrl(b.href))+'">'+esc(b.title||'Link')+'</a>' :
-          tag === 'hr' ? '' :
-          tag === 'ul' || tag === 'ol' ? String(b.text||'').split(String.fromCharCode(10)).map(x=>'<li>'+esc(x)+'</li>').join('') :
-          tag === 'li' ? esc(b.title||'List item') :
-          tag === 'pre' || tag === 'blockquote' ? esc(b.text||b.title||'') :
-          tag === 'p' || tag === 'span' ? esc(b.text||b.title||'') :
-          tag === 'label' ? esc(b.title||'Label') : esc(b.title||'');
-        return '<'+tag+attrs+'>'+content+children+'</'+tag+'>';
-      }
-      if (b.type === 'header') return '<header><strong>'+esc(b.title)+'</strong><nav>'+esc(b.text)+'</nav></header>';
+    const styleOf = b => [
+        b.color && 'color:'+esc(b.color),
+        b.backgroundColor && 'background-color:'+esc(b.backgroundColor),
+        b.textAlign && 'text-align:'+esc(b.textAlign),
+        b.width && 'width:'+Math.max(1,Number(b.width))+'px',
+        b.height && 'min-height:'+Math.max(1,Number(b.height))+'px',
+        b.radius != null && 'border-radius:'+Math.max(0,Number(b.radius))+'px'
+      ].filter(Boolean).join(';');
+      const renderBlock = b => {
+        const children = blocks.filter(item => item.parentId === b.id).map(renderBlock).join('');
+        if (b.type.startsWith('html-')) {
+          const tag = b.htmlTag || b.type.slice(5);
+          const attrs = styleOf(b) ? ' style="'+styleOf(b)+'"' : '';
+          const voidTags = new Set(['area','base','br','col','embed','hr','img','input','link','meta','param','source','track','wbr']);
+          const content = tag === 'img' ? '<img src="'+esc(b.imageUrl||'')+'" alt="'+esc(b.title||'')+'" style="display:block;max-width:100%;width:100%;height:auto;object-fit:'+esc(b.imageFit||'cover')+'">' :
+            tag === 'input' ? '<input type="'+esc(b.inputType||'text')+'" placeholder="'+esc(b.placeholder||'')+'">' :
+            tag === 'textarea' ? '<textarea placeholder="'+esc(b.placeholder||'')+'">'+esc(b.text||'')+'</textarea>' :
+            tag === 'select' ? '<select><option>'+esc(b.text||'Choose an option')+'</option></select>' :
+            tag === 'video' ? '<video controls src="'+esc(b.videoUrl||'')+'" style="max-width:100%;width:100%"></video>' :
+            tag === 'figure' ? '<img src="'+esc(b.imageUrl||'')+'" alt="'+esc(b.title||'')+'" style="display:block;max-width:100%"><figcaption>'+esc(b.text||'Figure caption')+'</figcaption>' :
+            tag === 'button' ? '<button type="button">'+esc(b.title||'Button')+'</button>' :
+            tag === 'a' ? '<a href="'+esc(safeUrl(b.href))+'">'+esc(b.title||'Link')+'</a>' :
+            tag === 'hr' ? '' :
+            tag === 'ul' || tag === 'ol' ? String(b.text||'').split(String.fromCharCode(10)).filter(Boolean).map(x=>'<li>'+esc(x)+'</li>').join('') :
+            tag === 'li' ? esc(b.title||'List item') :
+            tag === 'pre' || tag === 'blockquote' ? esc(b.text||b.title||'') :
+            tag === 'p' || tag === 'span' ? esc(b.text||b.title||'') :
+            tag === 'label' ? esc(b.title||'Label') : esc(b.text||b.title||'');
+          if (voidTags.has(tag)) return '<'+tag+attrs+'>';
+          return '<'+tag+attrs+'>'+content+children+'</'+tag+'>';
+        }
+        if (b.type === 'header') return '<header><strong>'+esc(b.title)+'</strong><nav>'+esc(b.text)+'</nav></header>';
       if (b.type === 'textBox') return '<div style="position:absolute;left:'+Number(b.x||0)+'px;top:'+Number(b.y||0)+'px;width:'+Number(b.width||320)+'px">'+esc(b.title)+'</div>';
       if (b.type === 'image') return b.imageUrl ? '<section><img src="'+esc(b.imageUrl)+'" alt="'+esc(b.title)+'" style="display:block;width:'+Number(b.width||520)+'px;height:'+Number(b.height||280)+'px;object-fit:'+esc(b.imageFit||'cover')+';max-width:100%"></section>' : '<section>'+esc(b.title||'Image')+'</section>';
       if (b.type === 'container' || (b.type.startsWith('kit-') && b.kind === 'layout')) return '<div style="width:'+Number(b.width||520)+'px;min-height:'+Number(b.height||220)+'px;border:1px solid #ddd;border-radius:'+Number(b.radius??14)+'px;margin:24px 7%;padding:16px">'+esc(b.title||'')+children+'</div>';
