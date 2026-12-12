@@ -56,6 +56,83 @@ async function requireAuth(req, res, next) {
 }
 const publicUser = user => ({ id: user.id, email: user.email, username: user.username, role: user.role, premiumUntil: user.premiumUntil, premiumForever: user.premiumForever, noWatermarkUntil: user.noWatermarkUntil });
 
+
+const PAYMENT_MODE = process.env.PAYMENTS_MODE || 'disabled';
+// These amounts are deliberately tiny TEST values. Replace with approved prices before enabling a live provider.
+const PAYMENT_PLANS = {
+  'premium-monthly': { name: 'Premium Monthly', days: 30, amountKobo: 100, currency: 'NGN' },
+  'premium-yearly': { name: 'Premium Yearly', days: 365, amountKobo: 500, currency: 'NGN' },
+};
+
+app.get('/api/billing/plans', (_req, res) => {
+  res.json({
+    mode: PAYMENT_MODE,
+    plans: Object.entries(PAYMENT_PLANS).map(([id, plan]) => ({
+      id, name: plan.name, days: plan.days, amountKobo: plan.amountKobo, currency: plan.currency,
+    })),
+  });
+});
+
+app.post('/api/billing/checkout', requireAuth, async (req, res, next) => {
+  try {
+    if (PAYMENT_MODE !== 'test') {
+      return res.status(503).json({ error: 'Checkout is not enabled yet. Mavlo is waiting for an approved payment provider.' });
+    }
+    const { planId } = z.object({ planId: z.enum(['premium-monthly', 'premium-yearly']) }).parse(req.body);
+    const plan = PAYMENT_PLANS[planId];
+    const reference = 'MAVLO_TEST_' + randomBytes(12).toString('hex').toUpperCase();
+    const payment = await prisma.payment.create({
+      data: { reference, userId: req.user.id, planId, amountKobo: plan.amountKobo, currency: plan.currency, provider: 'TEST' },
+    });
+    res.status(201).json({
+      payment: { id: payment.id, reference: payment.reference, status: payment.status, plan: plan.name, amountKobo: plan.amountKobo, currency: plan.currency },
+      mode: 'test',
+      message: 'Test checkout created. No real payment will be collected.',
+    });
+  } catch (error) { next(error); }
+});
+
+app.post('/api/billing/test/complete', requireAuth, async (req, res, next) => {
+  try {
+    if (PAYMENT_MODE !== 'test') return res.status(404).json({ error: 'Not found.' });
+    const { reference } = z.object({ reference: z.string().min(12).max(100) }).parse(req.body);
+    const result = await prisma.$transaction(async tx => {
+      const payment = await tx.payment.findFirst({ where: { reference, userId: req.user.id } });
+      if (!payment) throw Object.assign(new Error('Payment session not found.'), { status: 404 });
+      if (payment.status === 'SUCCEEDED') {
+        const user = await tx.user.findUnique({ where: { id: req.user.id } });
+        return { payment, user, alreadyCompleted: true };
+      }
+      if (payment.status !== 'PENDING' || payment.provider !== 'TEST') {
+        throw Object.assign(new Error('This payment cannot be completed.'), { status: 409 });
+      }
+      const plan = PAYMENT_PLANS[payment.planId];
+      if (!plan || payment.amountKobo !== plan.amountKobo || payment.currency !== plan.currency) {
+        throw Object.assign(new Error('Payment details do not match the selected plan.'), { status: 400 });
+      }
+      const now = new Date();
+      const currentExpiry = req.user.premiumUntil;
+      const premiumUntil = new Date(Math.max(now.getTime(), currentExpiry?.getTime() || 0) + plan.days * 86400000);
+      const updatedPayment = await tx.payment.update({
+        where: { id: payment.id },
+        data: { status: 'SUCCEEDED', paidAt: now },
+      });
+      const user = await tx.user.update({
+        where: { id: req.user.id },
+        data: { premiumUntil, premiumForever: false },
+      });
+      return { payment: updatedPayment, user, alreadyCompleted: false };
+    });
+    res.json({
+      success: true,
+      alreadyCompleted: result.alreadyCompleted,
+      payment: { reference: result.payment.reference, status: result.payment.status, paidAt: result.payment.paidAt },
+      user: publicUser(result.user),
+      message: result.alreadyCompleted ? 'This test payment was already applied.' : 'Test payment successful. Premium has been activated.',
+    });
+  } catch (error) { next(error); }
+});
+
 app.get('/api/health', async (_req, res) => {
   try {
     await prisma.$queryRaw`SELECT 1`;
