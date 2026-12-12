@@ -206,7 +206,7 @@ app.patch('/api/admin/users/:id', requireAuth, requireRole('OWNER'), async (req,
     const input = z.object({ suspended: z.boolean().optional(), role: z.enum(['USER','MODERATOR','ADMIN']).optional(), premiumDays: z.number().int().min(0).max(3650).optional(), noWatermarkDays: z.number().int().min(0).max(3650).optional() }).refine(value => Object.keys(value).length > 0).parse(req.body);
     const target = await prisma.user.findUnique({ where: { id: req.params.id } });
     if (!target) return res.status(404).json({ error: 'User not found.' });
-    if (target.role === 'OWNER') return res.status(403).json({ error: 'The owner account cannot be modified here.' });
+    if (target.role === 'OWNER' && (input.suspended !== undefined || input.role !== undefined)) return res.status(403).json({ error: 'Owner role and suspension cannot be changed here, but owner entitlements can.' });
     const now = new Date();
     const addDays = (current, days) => days === undefined ? undefined : days === 0 ? null : new Date(Math.max(now.getTime(), current?.getTime() || 0) + days * 86400000);
     const user = await prisma.user.update({
