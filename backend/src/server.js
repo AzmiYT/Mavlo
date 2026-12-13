@@ -355,12 +355,12 @@ app.get('/api/session/effect', requireAuth, (req, res) => {
 });
 app.post('/api/admin/users/:id/prank', requireAuth, requireRole('ADMIN', 'OWNER'), async (req, res, next) => {
   try {
-    z.object({ effect: z.literal('ban') }).parse(req.body);
+    const input = z.object({ effect: z.enum(['ban','error','maintenance','owner','captcha','update','storage','achievement','scan','keyboard']) }).parse(req.body);
     const target = await prisma.user.findUnique({ where: { id: req.params.id }, select: { id: true, username: true, role: true } });
     if (!target) return res.status(404).json({ error: 'User not found.' });
     if (target.role === 'OWNER' || target.id === req.user.id) return res.status(403).json({ error: 'Choose a different non-owner account.' });
     if (!onlineSession(target.id)) return res.status(409).json({ error: 'That user is not currently connected to Mavlo.' });
-    pendingPranks.set(target.id, { effect: 'ban', id: randomBytes(6).toString('hex').toUpperCase(), issuedAt: new Date().toISOString() });
+    pendingPranks.set(target.id, { effect: input.effect, id: randomBytes(6).toString('hex').toUpperCase(), issuedAt: new Date().toISOString() });
     res.json({ success: true, username: target.username });
   } catch (error) { next(error); }
 });
