@@ -1122,3 +1122,7 @@ button:active:not(:disabled){transform:translateY(1px) scale(.985)}
 .admin-troll-screen strong{display:block;margin:18px 0 26px;font-size:12px}
 .admin-troll-close{position:absolute;right:15px;top:14px;border:0;background:#f0eff5;color:#555;padding:8px 11px;border-radius:8px;cursor:pointer}
 @media(max-width:650px){.admin-troll-grid{grid-template-columns:1fr}.admin-troll-screen{padding:55px 22px 28px}}
+
+.admin-troll-captcha{display:block;text-align:left;background:#f4f5fa;border:1px solid #e1e3ec;border-radius:10px;padding:13px 16px;margin:18px auto;color:#343747;font-size:13px;line-height:2;max-width:340px}
+.admin-troll-progress{height:13px;width:100%;max-width:360px;margin:22px auto 14px;border-radius:99px;background:#e9e9f1;overflow:hidden}
+.admin-troll-progress i{display:block;width:7%;height:100%;border-radius:99px;background:linear-gradient(90deg,#7566e8,#b6aaff);box-shadow:0 0 16px #7666e866}
