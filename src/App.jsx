@@ -320,6 +320,7 @@ export default function App() {
   const pageWidth = activePage?.width || '100%';
   const setPageWidth = width => setPages(items => items.map(page => page.id === activePage?.id ? {...page,width:width==='100%'?'100%':Number(width)} : page));
 
+  useEffect(() => { localStorage.setItem('mavlo-motion-duration',String(motionDefaultDuration)); localStorage.setItem('mavlo-motion-preview',String(motionPreviewEnabled)); }, [motionDefaultDuration,motionPreviewEnabled]);
   useEffect(() => {
     document.documentElement.dataset.theme = colorTheme;
     localStorage.setItem('mavlo-color-theme', colorTheme);
