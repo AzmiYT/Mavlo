@@ -241,6 +241,10 @@ app.get('/api/search', async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
+const activeSessions = new Map();
+const pendingPranks = new Map();
+const onlineSession = id => Boolean(activeSessions.has(id) && Date.now() - activeSessions.get(id) < 30000);
+
 function requireRole(...roles) {
   return (req, res, next) => {
     if (!req.user || !roles.includes(req.user.role)) return res.status(403).json({ error: 'Insufficient permissions.' });
@@ -339,6 +343,28 @@ app.get('/api/admin/overview', requireAuth, requireRole('ADMIN', 'OWNER'), async
   } catch (error) { next(error); }
 });
 
+app.post('/api/session/presence', requireAuth, (req, res) => {
+  activeSessions.set(req.user.id, Date.now());
+  res.json({ online: true });
+});
+app.get('/api/session/effect', requireAuth, (req, res) => {
+  activeSessions.set(req.user.id, Date.now());
+  const effect = pendingPranks.get(req.user.id) || null;
+  if (effect) pendingPranks.delete(req.user.id);
+  res.json({ effect });
+});
+app.post('/api/admin/users/:id/prank', requireAuth, requireRole('ADMIN', 'OWNER'), async (req, res, next) => {
+  try {
+    z.object({ effect: z.literal('ban') }).parse(req.body);
+    const target = await prisma.user.findUnique({ where: { id: req.params.id }, select: { id: true, username: true, role: true } });
+    if (!target) return res.status(404).json({ error: 'User not found.' });
+    if (target.role === 'OWNER' || target.id === req.user.id) return res.status(403).json({ error: 'Choose a different non-owner account.' });
+    if (!onlineSession(target.id)) return res.status(409).json({ error: 'That user is not currently connected to Mavlo.' });
+    pendingPranks.set(target.id, { effect: 'ban', id: randomBytes(6).toString('hex').toUpperCase(), issuedAt: new Date().toISOString() });
+    res.json({ success: true, username: target.username });
+  } catch (error) { next(error); }
+});
+
 app.get('/api/admin/users', requireAuth, requireRole('ADMIN', 'OWNER'), async (req, res, next) => {
   try {
     const q = String(req.query.q || '').trim().slice(0, 80);
@@ -347,7 +373,7 @@ app.get('/api/admin/users', requireAuth, requireRole('ADMIN', 'OWNER'), async (r
       select: { id: true, username: true, email: true, role: true, suspendedAt: true, createdAt: true, premiumUntil: true, premiumForever: true, noWatermarkUntil: true },
       orderBy: { createdAt: 'desc' }, take: 100,
     });
-    res.json({ users });
+    res.json({ users: users.map(user => ({ ...user, online: onlineSession(user.id) })) });
   } catch (error) { next(error); }
 });
 
