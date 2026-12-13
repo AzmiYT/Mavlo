@@ -582,3 +582,6 @@ html[data-theme="dark"] .publish-slug-label input{background:#222431;border-colo
 .left-panel>.tip-card{flex:0 0 auto}
 .element-group>summary.element-group-heading{display:flex;min-height:42px}
 .element-group[open]>.element-grid{display:grid}
+
+/* Keep each collapsible category at its natural height inside the scroll area. */
+.left-panel .element-groups>.element-group{flex:0 0 auto;min-width:0}
