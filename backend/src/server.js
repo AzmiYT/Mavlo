@@ -248,6 +248,66 @@ function requireRole(...roles) {
   };
 }
 
+
+const escapePublicHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safePublicUrl = value => { const url=String(value||'').trim(); return /^(https?:|mailto:|tel:|#|\/)/i.test(url) && !/^javascript:/i.test(url) ? url : '#'; };
+function renderPublicPage(project, pageId) {
+  const doc=project.document||{};
+  const pages=Array.isArray(doc.pages)&&doc.pages.length?doc.pages:[{id:'home',name:'Home',blocks:[]}];
+  const page=pages.find(item=>item.id===pageId)||pages[0];
+  const blocks=Array.isArray(page.blocks)?page.blocks:[];
+  const render=(block,depth=0)=>{
+    if(!block||depth>18)return '';
+    if(block.type==='html-document'&&typeof block.rawHtml==='string')return block.rawHtml;
+    const esc=escapePublicHtml, children=blocks.filter(item=>item.parentId===block.id).map(item=>render(item,depth+1)).join('');
+    const style=[block.color&&'color:'+esc(block.color),block.backgroundColor&&'background-color:'+esc(block.backgroundColor),block.textAlign&&'text-align:'+esc(block.textAlign),Number(block.width)>0&&'width:'+Math.min(10000,Number(block.width))+'px',Number(block.height)>0&&'min-height:'+Math.min(10000,Number(block.height))+'px',block.radius!=null&&'border-radius:'+Math.max(0,Math.min(1000,Number(block.radius)))+'px',block.importedStyle&&String(block.importedStyle).replace(/[<>]/g,'')].filter(Boolean).join(';');
+    const attrs=' style="'+style+'"', title=esc(block.title||''), text=esc(block.text||'');
+    if(block.type&&block.type.startsWith('html-')){
+      const tag=String(block.htmlTag||block.type.slice(5)).toLowerCase();
+      const allowed=new Set(['div','section','main','header','nav','footer','h1','h2','h3','h4','h5','h6','p','span','blockquote','pre','code','img','video','audio','figure','figcaption','a','button','ul','ol','li','hr','br','label','input','textarea','select','option','article','aside','strong','em']);
+      if(!allowed.has(tag))return '<div'+attrs+'>'+title+text+children+'</div>';
+      const extra=Object.entries(block.htmlAttributes||{}).filter(([name])=>/^[a-z][a-z0-9_-]*$/i.test(name)&&!/^on/i.test(name)&&!['srcdoc','style'].includes(name)).map(([name,value])=>' '+name+'="'+esc(['href','src'].includes(name)?safePublicUrl(value):value)+'"').join('');
+      if(tag==='img')return '<img'+extra+' src="'+esc(safePublicUrl(block.imageUrl||block.htmlAttributes?.src))+'" alt="'+title+'"'+attrs+'>';
+      if(tag==='input')return '<input'+extra+' placeholder="'+esc(block.placeholder||'')+'"'+attrs+'>';
+      if(tag==='hr'||tag==='br')return '<'+tag+extra+attrs+'>';
+      return '<'+tag+extra+attrs+'>'+(['p','span','h1','h2','h3','h4','h5','h6','blockquote','pre','code','li','label','button','a','option'].includes(tag)?(text||title):title+text)+children+'</'+tag+'>';
+    }
+    switch(block.type){
+      case 'header':case 'navbar':return '<header'+attrs+'><strong>'+title+'</strong><nav>'+text+'</nav>'+children+'</header>';
+      case 'hero':return '<section class="hero"'+attrs+'><h1>'+title+'</h1><p>'+text+'</p>'+(block.button?'<a class="button" href="'+esc(safePublicUrl(block.href))+'">'+esc(block.button)+'</a>':'')+children+'</section>';
+      case 'heading':return '<section'+attrs+'><h2>'+title+'</h2>'+children+'</section>';
+      case 'text':return '<section'+attrs+'><p>'+text+'</p>'+children+'</section>';
+      case 'image':return '<section'+attrs+'>'+(block.imageUrl?'<img src="'+esc(safePublicUrl(block.imageUrl))+'" alt="'+title+'" style="max-width:100%;width:'+Math.max(40,Number(block.width)||520)+'px;height:'+Math.max(40,Number(block.height)||280)+'px;object-fit:'+(block.imageFit==='contain'?'contain':'cover')+'">':title)+children+'</section>';
+      case 'container':return '<div class="container"'+attrs+'>'+title+children+'</div>';
+      case 'shape':return '<div class="shape"'+attrs+'></div>';
+      case 'columns':return '<section class="columns"'+attrs+'><div><h2>'+title+'</h2><p>'+text+'</p></div><div class="art">Your story starts here.</div>'+children+'</section>';
+      case 'footer':return '<footer'+attrs+'><strong>'+title+'</strong><p>'+text+'</p>'+children+'</footer>';
+      case 'cards':return '<section'+attrs+'><h2>'+title+'</h2><div class="cards">'+String(block.text||'').split('\n').filter(Boolean).map(item=>'<article><h3>'+esc(item)+'</h3><p>Describe this feature.</p></article>').join('')+'</div></section>';
+      case 'testimonial':return '<section class="art"'+attrs+'><blockquote>'+title+'</blockquote><p>'+text+'</p></section>';
+      case 'faq':return '<section'+attrs+'><h2>'+title+'</h2>'+String(block.text||'').split('\n').filter(Boolean).map((item,i)=>i%2===0?'<h3>'+esc(item)+'</h3>':'<p>'+esc(item)+'</p>').join('')+'</section>';
+      case 'list':return '<section'+attrs+'><h2>'+title+'</h2><ul>'+String(block.text||'').split('\n').map(item=>'<li>'+esc(item)+'</li>').join('')+'</ul></section>';
+      case 'button':return '<section'+attrs+'><a class="button" href="'+esc(safePublicUrl(block.href))+'">'+title+'</a></section>';
+      case 'link':return '<section'+attrs+'><a href="'+esc(safePublicUrl(block.href))+'">'+title+'</a></section>';
+      case 'divider':return '<hr'+attrs+'>';
+      case 'spacer':return '<div style="height:72px"></div>';
+      default:return '<section'+attrs+'>'+title+text+children+'</section>';
+    }
+  };
+  const content=blocks.filter(block=>!block.parentId).map(block=>render(block)).join('');
+  const nav=pages.length>1?'<nav class="page-nav">'+pages.map(item=>'<a href="?page='+encodeURIComponent(item.id)+'">'+escapePublicHtml(item.name)+'</a>').join('')+'</nav>':'';
+  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escapePublicHtml(project.name)+'</title><style>*{box-sizing:border-box}body{margin:0;color:#20232b;font:16px/1.6 Inter,Arial,sans-serif}img,video{max-width:100%}header,footer{padding:22px 7%;display:flex;justify-content:space-between;gap:20px;border-bottom:1px solid #eee}section{padding:42px 8%;max-width:1280px;margin:auto}.hero{background:#f4f1ff;min-height:360px;padding:76px 8%}.hero h1{font-size:clamp(38px,7vw,72px);line-height:1.05}.hero p{font-size:19px;color:#747987}.button{display:inline-block;background:#6557e8;color:white;padding:12px 20px;border-radius:9px;text-decoration:none}.columns,.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:center}.art,.cards article{background:#f2efff;border-radius:18px;padding:30px}.container{padding:20px;margin:20px auto;max-width:1200px}.page-nav{display:flex;gap:18px;padding:12px 7%;border-bottom:1px solid #eee}.page-nav a{color:inherit}@media(max-width:680px){.columns,.cards{grid-template-columns:1fr}header{display:block}section{padding:32px 6%}}</style></head><body>'+nav+content+'</body></html>';
+}
+app.get('/site/:slug', async (req,res,next)=>{
+  try{
+    const project=await prisma.project.findFirst({where:{slug:String(req.params.slug).toLowerCase(),visibility:{in:['PUBLIC','UNLISTED']},publishedAt:{not:null}},select:{name:true,document:true}});
+    if(!project)return res.status(404).type('html').send('<!doctype html><title>Website not found</title><main style="font:16px Arial;padding:12vh 8vw"><h1>Website not found</h1><p>This website may be unpublished or the address may be incorrect.</p><a href="https://azmiyt.github.io/Mavlo/">Open Mavlo</a></main>');
+    res.removeHeader('Content-Security-Policy');
+    res.setHeader('X-Content-Type-Options','nosniff');
+    res.setHeader('Cache-Control','public, max-age=60');
+    res.type('html').send(renderPublicPage(project,String(req.query.page||'')));
+  }catch(error){next(error);}
+});
+
 app.post('/api/projects/:id/publish', requireAuth, async (req, res, next) => {
   try {
     const slug = String(req.body.slug || '').trim().toLowerCase();
