@@ -929,7 +929,7 @@ export default function App() {
           {mavloSearchState==='loading' && <div className="search-empty">Searching public websites…</div>}
           {mavloSearchState==='error' && <div className="search-empty"><strong>Couldn't load search results</strong><span>Check the API connection and try again.</span></div>}
           {mavloSearchState==='idle' && <div className="search-empty"><Search size={24}/><strong>Discover something new</strong><span>Enter at least two characters to search.</span></div>}
-          {mavloSearchState==='ready' && (mavloResults.length ? mavloResults.map(result=><article className="mavlo-result" key={result.id}><span className="mavlo-result-icon"><Globe2 size={18}/></span><div><strong>{result.name}</strong><small>by {result.owner?.username || 'Mavlo creator'}</small></div><span className="result-tag">Public</span></article>) : <div className="search-empty">No public websites matched that search.</div>)}
+          {mavloSearchState==='ready' && (mavloResults.length ? mavloResults.map(result=><a className="mavlo-result mavlo-result-link" key={result.id} href={API_BASE + '/site/' + encodeURIComponent(result.slug)} target="_blank" rel="noopener noreferrer" aria-label={"Open " + result.name}><span className="mavlo-result-icon"><Globe2 size={18}/></span><div><strong>{result.name}</strong><small>by {result.owner?.username || 'Mavlo creator'}</small></div><span className="result-tag">Public</span></a>) : <div className="search-empty">No public websites matched that search.</div>)}
         </div>
       </section></div>}
       {showProjects && <div className="projects-backdrop" onClick={()=>setShowProjects(false)}><section className="projects-dialog" onClick={e=>e.stopPropagation()}>
