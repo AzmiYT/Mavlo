@@ -1204,3 +1204,11 @@ button:active:not(:disabled){transform:translateY(1px) scale(.985)}
 .site-block{isolation:isolate}
 .site-block.is-selected{outline:1px solid #7667f4;outline-offset:2px}
 @media(max-width:900px){.left-panel.panel-minimized,.right-panel.panel-minimized{width:0;min-width:0;flex-basis:0}}
+
+/* Mavlo Studio major upgrade: responsive collapsed rails and editor affordances */
+@media(max-width:900px){.left-panel.panel-minimized,.right-panel.panel-minimized{width:46px;min-width:46px;flex-basis:46px}}
+.panel-tabs button{transition:color .18s ease,background .18s ease,transform .18s ease}
+.panel-tabs button:active{transform:scale(.96)}
+.element-group{transition:opacity .18s ease,transform .18s ease}
+.code-modal{width:min(900px,calc(100vw - 32px))}
+.html-code-area{min-height:360px;font:13px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;tab-size:2}
