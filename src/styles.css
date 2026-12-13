@@ -1193,20 +1193,25 @@ button:active:not(:disabled){transform:translateY(1px) scale(.985)}
 .panel-minimize-button{position:absolute;top:10px;z-index:4;width:26px;height:26px;border:1px solid var(--line);border-radius:8px;background:#fff;color:#6557e8;font-size:20px;line-height:1;display:grid;place-items:center;box-shadow:0 2px 8px #20232b0b;transition:background .18s,transform .22s,border-color .18s}
 .panel-minimize-button:hover{background:#f3f0ff;border-color:#d9d2ff}
 .left-minimize-button{right:9px}.right-minimize-button{left:9px}
-.left-panel,.right-panel{position:relative;transition:width .24s ease,min-width .24s ease,flex-basis .24s ease}
-.left-panel.panel-minimized{width:46px;min-width:46px;flex:0 0 46px;overflow:hidden;padding:0}
-.right-panel.panel-minimized{width:46px;min-width:46px;flex:0 0 46px;overflow:hidden;padding:0}
-.panel-minimized>*:not(.panel-minimize-button){opacity:0;pointer-events:none;visibility:hidden;transition:opacity .12s}
+/* Sidebar rails: explicit flex-basis is required for a visible width transition in the workspace flex row. */
+.left-panel,.right-panel{position:relative;min-width:0;overflow:hidden;transition:flex-basis .34s cubic-bezier(.22,.8,.24,1),width .34s cubic-bezier(.22,.8,.24,1),min-width .34s cubic-bezier(.22,.8,.24,1);will-change:flex-basis}
+.left-panel{flex:0 0 260px}
+.right-panel{flex:0 0 276px}
+.left-panel.panel-minimized,.right-panel.panel-minimized{width:46px;min-width:46px;flex-basis:46px;padding:0}
+.left-panel>:not(.panel-minimize-button),.right-panel>:not(.panel-minimize-button){opacity:1;transform:translateX(0);visibility:visible;transition:opacity .18s ease,transform .28s ease,visibility 0s linear}
+.panel-minimized>:not(.panel-minimize-button){opacity:0;transform:translateX(-10px);pointer-events:none;visibility:hidden;transition:opacity .12s ease,transform .18s ease,visibility 0s linear .18s}
+.right-panel.panel-minimized>:not(.panel-minimize-button){transform:translateX(10px)}
+.panel-minimize-button{transition:background .18s,transform .28s cubic-bezier(.22,.8,.24,1),border-color .18s,box-shadow .18s}
+.panel-minimize-button:active{transform:scale(.9)}
 .panel-minimized .panel-minimize-button{top:12px;left:9px;right:auto}
 .field-hint{display:block;color:var(--muted);font-size:10px;line-height:1.5;margin-top:-5px}
 .element-group,.panel-tabs button{animation:mavloPanelEnter .2s ease both}
 @keyframes mavloPanelEnter{from{opacity:.65;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
 .site-block{isolation:isolate}
 .site-block.is-selected{outline:1px solid #7667f4;outline-offset:2px}
-@media(max-width:900px){.left-panel.panel-minimized,.right-panel.panel-minimized{width:0;min-width:0;flex-basis:0}}
+@media(max-width:900px){.left-panel:not(.panel-minimized){flex-basis:260px}.right-panel:not(.panel-minimized){flex-basis:276px}}
 
 /* Mavlo Studio major upgrade: responsive collapsed rails and editor affordances */
-@media(max-width:900px){.left-panel.panel-minimized,.right-panel.panel-minimized{width:46px;min-width:46px;flex-basis:46px}}
 .panel-tabs button{transition:color .18s ease,background .18s ease,transform .18s ease}
 .panel-tabs button:active{transform:scale(.96)}
 .element-group{transition:opacity .18s ease,transform .18s ease}
