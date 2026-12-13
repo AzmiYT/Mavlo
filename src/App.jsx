@@ -4,7 +4,7 @@ import {
   CircleHelp, Columns2, Eye, FilePlus2, FileCode2, FolderOpen, Globe2, Heading1, Image, Moon, Sun,
   LayoutTemplate, Link2, List, Menu, Monitor, MousePointer2, Plus,
   Redo2, Search, Settings2, ShieldCheck, Smartphone, Sparkles, Square, Trash2,
-  Type, Undo2, X, Box as BoxIcon, Circle, Upload, Copy
+  Type, Undo2, X, Box as BoxIcon, Circle, Upload, Copy, Play, Pause, Clapperboard
 } from 'lucide-react';
 
 const library = [
@@ -94,11 +94,39 @@ const sanitizeImportedHtml = source => {
 
 const safeUrl = (url, fallback = '#') => /^(https?:|mailto:|tel:|#|\/)/i.test(String(url || '').trim()) ? String(url).trim() : fallback;
 
+
+const BASE_KEYS=[{id:'a',time:0,opacity:0,y:24,scale:.96,rotate:0,curve:[.22,1,.36,1]},{id:'b',time:1000,opacity:1,y:0,scale:1,rotate:0,curve:[.22,1,.36,1]}];
+const motionClass=b=>'mavlo-motion-'+String(b.id).replace(/[^a-z0-9_-]/gi,'');
+const motionCss=list=>list.filter(b=>b.keyframes?.length>1).map(b=>{const d=Math.max(100,Number(b.animationDuration)||1000);const k=b.keyframes.map(f=>(f.time/d*100)+'%{opacity:'+(f.opacity??1)+';transform:translateY('+(f.y??0)+'px) scale('+(f.scale??1)+') rotate('+(f.rotate??0)+'deg)}').join('');return '@keyframes '+motionClass(b)+'{'+k+'} .'+motionClass(b)+'{animation:'+motionClass(b)+' '+d+'ms ease-out 1 both}'}).join('\\n');
+function AnimationEditor({block,onEdit,onClose}){
+ const keys=block.keyframes?.length?block.keyframes:BASE_KEYS;const duration=block.animationDuration||1000;
+ const [time,setTime]=useState(0),[playing,setPlaying]=useState(false),[selectedId,setSelectedId]=useState(keys[0].id);
+ const frame=keys.find(k=>k.id===selectedId)||keys[0],curve=frame.curve||[.22,1,.36,1];
+ useEffect(()=>{if(!playing)return;const t=setInterval(()=>setTime(v=>{if(v>=duration){setPlaying(false);return duration}return v+20}),20);return()=>clearInterval(t)},[playing,duration]);
+ const change=patch=>onEdit(block.id,{keyframes:keys.map(k=>k.id===frame.id?{...k,...patch}:k)});
+ const add=()=>{const f={...frame,id:crypto.randomUUID(),time};onEdit(block.id,{keyframes:[...keys.filter(k=>k.time!==time),f].sort((a,b)=>a.time-b.time)});setSelectedId(f.id)};
+ return <div className="help-backdrop animation-backdrop" onClick={onClose}><section className="animation-dialog" onClick={e=>e.stopPropagation()}>
+ <div className="animation-dialog-head"><div><span className="eyebrow">MAVLO MOTION STUDIO</span><h2>Animation editor</h2><p>Keyframe timeline and easing graph.</p></div><button className="icon-button" onClick={onClose}><X size={18}/></button></div>
+ <div className="animation-dialog-body"><div className="animation-timeline-panel"><div className="animation-track-head"><strong>{block.title||block.type}</strong><label>Duration <input type="number" min="100" max="10000" step="100" value={duration} onChange={e=>onEdit(block.id,'animationDuration',Number(e.target.value)||1000)}/> ms</label></div>
+ <div className="timeline-track"><div className="timeline-track-label">Transform</div><div className="timeline-track-line">{keys.map(k=><button key={k.id} className={k.id===selectedId?'timeline-keyframe active':'timeline-keyframe'} style={{left:(k.time/duration*100)+'%'}} onClick={()=>{setSelectedId(k.id);setTime(k.time)}}/>)}<div className="timeline-playhead" style={{left:(time/duration*100)+'%'}}/></div></div>
+ <input className="timeline-scrubber" type="range" min="0" max={duration} value={Math.min(time,duration)} onChange={e=>setTime(Number(e.target.value))}/>
+ <div className="timeline-controls"><button onClick={()=>setTime(0)}>↤</button><button className="timeline-play" onClick={()=>setPlaying(v=>!v)}>{playing?<Pause size={14}/>:<Play size={14}/>} {playing?'Pause':'Play'}</button><span>{time} / {duration} ms</span><button className="add-keyframe-button" onClick={add}><Plus size={14}/> Add keyframe</button></div></div>
+ <div className="animation-inspector"><strong>Keyframe properties</strong>
+ <label className="animation-value-field">Opacity <input type="range" min="0" max="1" step=".01" value={frame.opacity??1} onChange={e=>change({opacity:Number(e.target.value)})}/></label>
+ <label className="animation-value-field">Vertical offset <input type="range" min="-240" max="240" value={frame.y??0} onChange={e=>change({y:Number(e.target.value)})}/></label>
+ <label className="animation-value-field">Scale <input type="range" min=".2" max="2" step=".01" value={frame.scale??1} onChange={e=>change({scale:Number(e.target.value)})}/></label>
+ <label className="animation-value-field">Rotation <input type="range" min="-180" max="180" value={frame.rotate??0} onChange={e=>change({rotate:Number(e.target.value)})}/></label>
+ <div className="graph-editor"><strong>Graph editor · Bezier curve</strong><svg viewBox="0 0 120 100"><path className="graph-grid" d="M10 10V90H110 M10 50H110 M60 10V90"/><path className="graph-curve" d={'M10 90 C '+(10+curve[0]*100)+' '+(90-curve[1]*80)+' '+(10+curve[2]*100)+' '+(90-curve[3]*80)+' 110 10'}/></svg>
+ {['X1','Y1','X2','Y2'].map((name,i)=><label className="curve-control" key={name}>{name}<input type="range" min="0" max="1" step=".01" value={curve[i]} onChange={e=>{const c=[...curve];c[i]=Number(e.target.value);change({curve:c})}}/></label>)}</div>
+ <button className="delete-keyframe-button" disabled={keys.length<=2} onClick={()=>{const rest=keys.filter(k=>k.id!==frame.id);onEdit(block.id,{keyframes:rest});setSelectedId(rest[0].id)}}><Trash2 size={13}/> Delete keyframe</button></div></div>
+ <div className="animation-dialog-foot"><span>Animation data is stored on the selected element.</span><button className="publish-button" onClick={onClose}>Done</button></div></section></div>;
+}
+
 const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
 
 function Block({ block, selected, onSelect, onEdit, preview, onDragStart, onDrop, dragging, children }) {
   const isHtmlElement = block.type.startsWith('html-');
-  const common = { draggable: !preview && block.type !== 'textBox' && !isHtmlElement, onDragStart: (event) => onDragStart(event, block.id), onDragOver: (event) => event.preventDefault(), onDrop: (event) => { event.preventDefault(); event.stopPropagation(); onDrop(block.id); }, className: `site-block block-${block.type} motion-${block.animation || 'none'} ${selected && !preview ? 'is-selected' : ''} ${dragging ? 'is-dragging' : ''}`, style: { ...(block.importedStyle ? Object.fromEntries(block.importedStyle.split(';').map(part=>part.trim()).filter(Boolean).map(part=>{const at=part.indexOf(':');return at>0?[part.slice(0,at).trim().replace(/-([a-z])/g,(_,c)=>c.toUpperCase()),part.slice(at+1).trim()]:['',''];}).filter(([key])=>key)) : {}), color: block.color || undefined, backgroundColor: block.backgroundColor || undefined, textAlign: block.textAlign || undefined, width: block.width ? `${block.width}px` : undefined, height: block.height ? `${block.height}px` : undefined, maxWidth: '100%', ...(block.type.startsWith('html-') ? { position:block.isImported?'relative':'absolute', left:block.x ?? (block.isImported?0:48), top:block.y ?? (block.isImported?0:48), zIndex:block.zIndex ?? 1, cursor:'move' } : {}) }, onPointerDown: event => {
+  const common = { draggable: !preview && block.type !== 'textBox' && !isHtmlElement, onDragStart: (event) => onDragStart(event, block.id), onDragOver: (event) => event.preventDefault(), onDrop: (event) => { event.preventDefault(); event.stopPropagation(); onDrop(block.id); }, className: `site-block block-${block.type} motion-${block.animation || 'none'} ${block.keyframes?.length > 1 ? motionClass(block) : ''} ${selected && !preview ? 'is-selected' : ''} ${dragging ? 'is-dragging' : ''}`, style: { ...(block.importedStyle ? Object.fromEntries(block.importedStyle.split(';').map(part=>part.trim()).filter(Boolean).map(part=>{const at=part.indexOf(':');return at>0?[part.slice(0,at).trim().replace(/-([a-z])/g,(_,c)=>c.toUpperCase()),part.slice(at+1).trim()]:['',''];}).filter(([key])=>key)) : {}), color: block.color || undefined, backgroundColor: block.backgroundColor || undefined, textAlign: block.textAlign || undefined, width: block.width ? `${block.width}px` : undefined, height: block.height ? `${block.height}px` : undefined, maxWidth: '100%', ...(block.type.startsWith('html-') ? { position:block.isImported?'relative':'absolute', left:block.x ?? (block.isImported?0:48), top:block.y ?? (block.isImported?0:48), zIndex:block.zIndex ?? 1, cursor:'move' } : {}) }, onPointerDown: event => {
     if (preview || !isHtmlElement || event.button !== 0 || event.target.closest('input,textarea,select,button,a,.html-resize-handle')) return;
     event.preventDefault(); event.stopPropagation();
     const sx=event.clientX, sy=event.clientY, ox=block.x??48, oy=block.y??48;
@@ -225,6 +253,7 @@ export default function App() {
 
   const [selected, setSelected] = useState(null);
   const [showHelp, setShowHelp] = useState(false);
+  const [showAnimationEditor, setShowAnimationEditor] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [showCodeModal, setShowCodeModal] = useState(false);
   const [codeModalMode, setCodeModalMode] = useState('export');
@@ -907,6 +936,7 @@ export default function App() {
           {cloudMessage && <p className="cloud-message" role="status">{cloudMessage}</p>}
         </div><div className="local-project-heading"><strong>Saved on this device</strong></div><div className="saved-project-list">{projectLibrary.length ? projectLibrary.map(project=><article className="saved-project-card" key={project.id}><button className="saved-project-open" onClick={()=>openSavedProject(project)}><span className="saved-project-thumb"><Globe2 size={22}/></span><span><strong>{project.name}</strong><small>{project.pages.length} pages · Updated {new Date(project.updatedAt).toLocaleDateString()}</small></span></button><button className="icon-button" title="Delete saved project" onClick={()=>deleteSavedProject(project.id)}><Trash2 size={15}/></button></article>) : <p className="empty-projects">No saved projects yet. Save this website to add it to your workspace.</p>}</div>
       </section></div>}
+      {showAnimationEditor && current && <AnimationEditor block={current} onEdit={editBlock} onClose={()=>setShowAnimationEditor(false)}/>}
       {showHelp && <div className="help-backdrop" onClick={()=>setShowHelp(false)}><section className="help-dialog" onClick={e=>e.stopPropagation()}><div className="help-head"><div><span className="eyebrow">MAVLO ELEMENT GUIDE</span><h2>HTML elements</h2><p>What each element does and when to use it.</p></div><button className="icon-button" onClick={()=>setShowHelp(false)}><X size={18}/></button></div><div className="help-grid">{library.flatMap(group=>group.items.map(item=><article className="help-item" key={item.type}><code>{'<'+item.type.slice(5)+'>'}</code><strong>{item.name}</strong><p>{item.hint}</p></article>))}</div></section></div>}
       <div className="workspace">
         {!preview && <aside className={`left-panel ${mobilePanel === "elements" ? "mobile-open" : ""}`}>
@@ -939,7 +969,7 @@ export default function App() {
         </aside>}
 
         <main className="canvas-area" onClick={() => setSelected(null)}>
-          <div className="canvas-toolbar"><div className="breadcrumb"><span>{projectName}</span><ChevronRight size={13}/><strong>{pageName}</strong></div><div className="canvas-tools"><button className="mobile-panel-toggle" onClick={e=>{e.stopPropagation();setMobilePanel(mobilePanel==='elements'?null:'elements')}} title="Elements"><Plus size={16}/></button><button className="mobile-panel-toggle" onClick={e=>{e.stopPropagation();setMobilePanel(mobilePanel==='properties'?null:'properties')}} title="Properties"><Settings2 size={16}/></button><button className={device === 'desktop' ? 'chosen' : ''} onClick={(e) => {e.stopPropagation();setDevice('desktop')}} title="Desktop"><Monitor size={16}/></button><button className={device === 'mobile' ? 'chosen' : ''} onClick={(e) => {e.stopPropagation();setDevice('mobile')}} title="Mobile"><Smartphone size={16}/></button><span className="zoom-label">{device === 'desktop' ? '100%' : 'Mobile'}</span></div></div>
+          <div className="canvas-toolbar"><div className="breadcrumb"><span>{projectName}</span><ChevronRight size={13}/><strong>{pageName}</strong></div><div className="canvas-tools"><button className="animation-toolbar-button" onClick={e=>{e.stopPropagation();if(current)setShowAnimationEditor(true)}} title="Animation timeline"><Clapperboard size={15}/><span>Animate</span></button><button className="mobile-panel-toggle" onClick={e=>{e.stopPropagation();setMobilePanel(mobilePanel==='elements'?null:'elements')}} title="Elements"><Plus size={16}/></button><button className="mobile-panel-toggle" onClick={e=>{e.stopPropagation();setMobilePanel(mobilePanel==='properties'?null:'properties')}} title="Properties"><Settings2 size={16}/></button><button className={device === 'desktop' ? 'chosen' : ''} onClick={(e) => {e.stopPropagation();setDevice('desktop')}} title="Desktop"><Monitor size={16}/></button><button className={device === 'mobile' ? 'chosen' : ''} onClick={(e) => {e.stopPropagation();setDevice('mobile')}} title="Mobile"><Smartphone size={16}/></button><span className="zoom-label">{device === 'desktop' ? '100%' : 'Mobile'}</span></div></div>
           <div className={`page-stage ${dragged ? 'is-drop-target' : ''}`} onDragOver={event => { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; }} onDrop={event => { event.preventDefault(); handleDrop(null); }}><div className={`website-page ${device === 'mobile' ? 'mobile-page' : ''}`} style={{width:device==='mobile'?390:'100%'}} onClick={e => e.stopPropagation()}>
             {blocks.length === 0 ? <div className="empty-page"><div className="empty-icon"><LayoutTemplate size={25}/></div><h2>Your page is a blank canvas.</h2><p>Add an element from the left to get started.</p><button onClick={() => addBlock('html-section')}><Plus size={15}/> Add your first element</button></div> : blocks.filter(block => !block.parentId).map(block => renderBlock(block))}
             {!preview && <button className="add-section" onClick={() => addBlock('html-section')}><Plus size={15}/> Add section</button>}
@@ -980,7 +1010,7 @@ export default function App() {
               <label className="field-label">Text alignment<select value={current.textAlign || 'left'} onChange={e => editBlock(current.id, 'textAlign', e.target.value)}><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label>
               <button className="reset-style-button" onClick={() => { editBlock(current.id, 'color', ''); editBlock(current.id, 'backgroundColor', ''); editBlock(current.id, 'textAlign', ''); }}>Reset appearance</button>
             </div>
-            <div className="property-section"><h3>Motion</h3><label className="field-label">Entrance animation<select value={current.animation||'none'} onChange={e=>editBlock(current.id,'animation',e.target.value)}><option value="none">None</option><option value="fade">Fade in</option><option value="rise">Rise</option><option value="zoom">Zoom</option><option value="slide">Slide in</option></select></label></div>
+            <div className="property-section"><h3>Motion</h3><button className="open-animation-editor" onClick={()=>setShowAnimationEditor(true)}><Clapperboard size={14}/> Open keyframe editor</button><label className="field-label">Entrance animation<select value={current.animation||'none'} onChange={e=>editBlock(current.id,'animation',e.target.value)}><option value="none">None</option><option value="fade">Fade in</option><option value="rise">Rise</option><option value="zoom">Zoom</option><option value="slide">Slide in</option></select></label></div>
             <div className="property-note"><Sparkles size={15}/><span>Changes apply to this element only.</span></div>
           </div> : <div className="page-settings"><div className="settings-preview"><div className="settings-preview-icon"><Globe2 size={21}/></div><strong>{pageName} page</strong><span>Your website page</span></div><label className="field-label">Page name<input value={pageName} onChange={e => {setPageName(e.target.value);setSaved(false)}}/></label><div className="property-note"><MousePointer2 size={15}/><span>Select an element on the page to edit its content and move it around.</span></div></div>}
         </aside>}
