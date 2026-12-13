@@ -1081,3 +1081,5 @@ button:active:not(:disabled){transform:translateY(1px) scale(.985)}
 @media(max-width:720px){.animation-dialog{max-height:92vh;overflow:auto}.animation-dialog-body{grid-template-columns:1fr}.animation-timeline-panel{border-right:0;border-bottom:1px solid var(--line);padding:16px}.animation-inspector{padding:16px}.animation-dialog-foot{align-items:flex-start;flex-direction:column}.animation-toolbar-button span{display:none}}
 @media(min-width:761px){.canvas-tools .mobile-panel-toggle{display:none!important}}
 @media(prefers-reduced-motion:reduce){button,.icon-button,.element-card,.layer-row,.page-row,.settings-action-grid button,.field-label input,.field-label textarea,.field-label select,.left-panel,.right-panel,.settings-dialog,.help-dialog,.premium-dialog,.animation-dialog{animation:none!important;transition:none!important}}
+
+.mavlo-result-link{color:inherit;text-decoration:none;cursor:pointer;transition:background .15s ease,transform .15s ease;border-radius:10px}.mavlo-result-link:hover{background:var(--panel-hover,#f7f6fc)}.mavlo-result-link:focus-visible{outline:2px solid var(--accent,#7565e8);outline-offset:2px}.mavlo-result-link>div{flex:1}
