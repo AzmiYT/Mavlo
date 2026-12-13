@@ -1135,3 +1135,32 @@ button:active:not(:disabled){transform:translateY(1px) scale(.985)}
 .admin-troll-progress i{width:42%;animation:admin-update-progress 8s ease-in-out infinite alternate}
 @keyframes admin-update-progress{from{width:8%}to{width:72%}}
 @media(prefers-reduced-motion:reduce){.admin-troll-progress i{animation:none}}
+
+/* Immersive, shareable Mavlo effects previews */
+.admin-troll-overlay{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;padding:clamp(10px,3vw,34px);background:rgba(26,29,39,.24);backdrop-filter:blur(22px) saturate(1.18);-webkit-backdrop-filter:blur(22px) saturate(1.18);animation:admin-troll-backdrop-in .32s ease both}
+.admin-troll-screen{position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:center;min-height:min(760px,calc(100dvh - 48px));width:min(100%,1040px);padding:clamp(26px,6vw,76px);overflow:hidden;border:1px solid rgba(255,255,255,.72);border-radius:24px;background:linear-gradient(145deg,#fff 0%,#f8f9fc 62%,#f1f3f8 100%);color:#171923;text-align:left;box-shadow:0 38px 120px rgba(14,18,34,.25),0 2px 8px rgba(14,18,34,.08);animation:admin-troll-screen-in .48s cubic-bezier(.2,.8,.2,1) both}
+.admin-troll-screen:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 85% 8%,rgba(119,105,238,.10),transparent 36%),linear-gradient(110deg,transparent 0%,rgba(255,255,255,.55) 48%,transparent 72%);background-size:auto,220% 100%;animation:admin-troll-sheen 9s ease-in-out infinite}
+.admin-troll-topline{position:absolute;left:clamp(22px,4vw,42px);right:clamp(22px,4vw,42px);top:22px;display:flex;align-items:center;gap:12px}
+.admin-troll-brand{font-size:12px;font-weight:900;letter-spacing:2.2px;color:#25283a}
+.admin-troll-demo{font-size:9px;font-weight:800;letter-spacing:1.2px;color:#6558c8;background:#eeecff;border:1px solid #dedaff;border-radius:99px;padding:5px 8px}
+.admin-troll-close{position:static;margin-left:auto;border:1px solid #e5e7ee;background:rgba(255,255,255,.78);color:#555;padding:8px 12px;border-radius:9px;cursor:pointer;font-size:11px}
+.admin-troll-screen>span:not(.admin-troll-share-message){font-size:10px;font-weight:800;letter-spacing:2px;color:#7165c9}
+.admin-troll-screen h1{max-width:760px;margin:18px 0 14px;font-size:clamp(32px,5.6vw,62px);letter-spacing:-.045em;line-height:1.02;font-weight:750}
+.admin-troll-screen p{max-width:650px;color:#666d7d;font-size:clamp(14px,1.5vw,17px);line-height:1.7}
+.admin-troll-detail{width:min(100%,590px);margin:24px 0;padding:20px 22px;gap:13px 22px;border:1px solid #e7e9f0;border-radius:14px;background:rgba(248,249,252,.86);font-size:12px}
+.admin-troll-detail strong{font-size:12px}
+.admin-troll-screen>strong{margin:12px 0 0;font-size:13px;line-height:1.7;color:#555d6d}
+.admin-troll-footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:auto;padding-top:36px}
+.admin-troll-footer>span{margin-right:auto;color:#8a8f9c;font-size:10px}
+.admin-troll-footer button{display:inline-flex;align-items:center;gap:7px}
+.admin-troll-share-message{margin-top:10px;color:#5e55ad;font-size:11px;overflow-wrap:anywhere}
+.admin-troll-captcha{margin:20px 0;max-width:420px}
+.admin-troll-progress{height:8px;max-width:520px;margin:28px 0 14px;background:#e7e9f0}
+.admin-troll-progress i{width:42%;animation:admin-update-progress 7s cubic-bezier(.4,0,.2,1) infinite alternate}
+.admin-troll-overlay:after{content:"";position:fixed;inset:0;pointer-events:none;opacity:.12;background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(20,24,40,.035) 4px);animation:admin-troll-grain 9s steps(4) infinite}
+@keyframes admin-troll-backdrop-in{from{opacity:0;backdrop-filter:blur(0)}to{opacity:1;backdrop-filter:blur(22px)}}
+@keyframes admin-troll-screen-in{from{opacity:0;transform:translateY(16px) scale(.985);filter:blur(5px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+@keyframes admin-troll-sheen{0%,100%{background-position:center,100% 0}50%{background-position:center,0 0}}
+@keyframes admin-troll-grain{0%{transform:translate(0,0)}25%{transform:translate(1px,-1px)}50%{transform:translate(-1px,1px)}75%{transform:translate(1px,1px)}}
+@media(max-width:650px){.admin-troll-overlay{padding:8px}.admin-troll-screen{min-height:calc(100dvh - 16px);padding:76px 22px 26px;border-radius:17px}.admin-troll-topline{left:18px;right:18px;top:17px}.admin-troll-detail{grid-template-columns:1fr;gap:5px}.admin-troll-detail strong{margin-bottom:9px}.admin-troll-footer{padding-top:26px}}
+@media(prefers-reduced-motion:reduce){.admin-troll-overlay,.admin-troll-screen,.admin-troll-screen:before,.admin-troll-overlay:after,.admin-troll-progress i{animation:none!important}}
