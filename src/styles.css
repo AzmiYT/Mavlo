@@ -1126,3 +1126,12 @@ button:active:not(:disabled){transform:translateY(1px) scale(.985)}
 .admin-troll-captcha{display:block;text-align:left;background:#f4f5fa;border:1px solid #e1e3ec;border-radius:10px;padding:13px 16px;margin:18px auto;color:#343747;font-size:13px;line-height:2;max-width:340px}
 .admin-troll-progress{height:13px;width:100%;max-width:360px;margin:22px auto 14px;border-radius:99px;background:#e9e9f1;overflow:hidden}
 .admin-troll-progress i{display:block;width:7%;height:100%;border-radius:99px;background:linear-gradient(90deg,#7566e8,#b6aaff);box-shadow:0 0 16px #7666e866}
+
+.admin-troll-detail{display:grid;grid-template-columns:1fr 1.4fr;gap:9px 18px;text-align:left;background:#f5f6fa;border:1px solid #e6e8ef;border-radius:11px;padding:16px;margin:20px auto;width:min(100%,420px);font-size:12px}
+.admin-troll-detail span{color:#73798a}
+.admin-troll-detail strong{margin:0;font-size:12px;color:#292d39;font-weight:650}
+.admin-troll-screen>strong{font-size:12px;line-height:1.6}
+.admin-troll-progress{position:relative}
+.admin-troll-progress i{width:42%;animation:admin-update-progress 8s ease-in-out infinite alternate}
+@keyframes admin-update-progress{from{width:8%}to{width:72%}}
+@media(prefers-reduced-motion:reduce){.admin-troll-progress i{animation:none}}
