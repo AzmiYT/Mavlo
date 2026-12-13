@@ -1104,3 +1104,21 @@ button:active:not(:disabled){transform:translateY(1px) scale(.985)}
 .elements-guide-reference summary{cursor:pointer;font-size:12px;font-weight:650;color:var(--text)}
 .elements-guide-reference .help-grid{margin-top:12px}
 .elements-guide-footer{display:flex;justify-content:flex-end;margin-top:16px}
+
+
+.admin-troll-panel{padding:18px 0}
+.admin-troll-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}
+.admin-troll-grid article{display:flex;flex-direction:column;align-items:flex-start;gap:9px;padding:18px;border:1px solid var(--line);border-radius:13px;background:var(--panel-soft)}
+.admin-troll-grid article>span{font-size:24px}
+.admin-troll-grid article strong{font-size:13px;color:var(--text-strong)}
+.admin-troll-grid article p,.admin-troll-note{font-size:11px;line-height:1.6;color:var(--muted)}
+.admin-troll-grid article p{margin:0 0 5px;min-height:36px}
+.admin-troll-note{margin-top:18px;padding:11px 13px;border-radius:9px;background:var(--surface)}
+.admin-troll-overlay{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:20px;background:rgba(8,9,17,.88);backdrop-filter:blur(9px)}
+.admin-troll-screen{position:relative;width:min(620px,100%);padding:56px 42px 42px;border-radius:18px;background:#fff;color:#171923;text-align:center;box-shadow:0 25px 90px #0008}
+.admin-troll-screen>span{font-size:10px;font-weight:800;letter-spacing:2px;color:#7668df}
+.admin-troll-screen h1{margin:20px 0 12px;font-size:clamp(28px,5vw,44px);line-height:1.08}
+.admin-troll-screen p{color:#6d7180;line-height:1.6}
+.admin-troll-screen strong{display:block;margin:18px 0 26px;font-size:12px}
+.admin-troll-close{position:absolute;right:15px;top:14px;border:0;background:#f0eff5;color:#555;padding:8px 11px;border-radius:8px;cursor:pointer}
+@media(max-width:650px){.admin-troll-grid{grid-template-columns:1fr}.admin-troll-screen{padding:55px 22px 28px}}
