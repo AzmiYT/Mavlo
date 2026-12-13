@@ -261,7 +261,8 @@ export default function App() {
   const [showPublish, setShowPublish] = useState(false);
   const [publishSlug, setPublishSlug] = useState('');
   const [publishMessage, setPublishMessage] = useState('');
-  const [colorTheme, setColorTheme] = useState(() => localStorage.getItem('mavlo-color-theme') || 'light');\n  const [motionDefaultDuration,setMotionDefaultDuration]=useState(()=>Number(localStorage.getItem('mavlo-motion-duration'))||1000);\n  const [motionPreviewEnabled,setMotionPreviewEnabled]=useState(()=>localStorage.getItem('mavlo-motion-preview')!=='false');
+  const [colorTheme, setColorTheme] = useState(() => localStorage.getItem('mavlo-color-theme') || 'light');
+  const [motionDefaultDuration,setMotionDefaultDuration]=useState(()=>Number(localStorage.getItem('mavlo-motion-duration'))||1000);\n  const [motionPreviewEnabled,setMotionPreviewEnabled]=useState(()=>localStorage.getItem('mavlo-motion-preview')!=='false');
   const [activeTab, setActiveTab] = useState('Elements');
   const [search, setSearch] = useState('');
   const [preview, setPreview] = useState(false);
