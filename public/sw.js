@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mavlo-shell-v2';
+const CACHE_NAME = 'mavlo-shell-v3';
 const APP_BASE = new URL('./', self.registration.scope);
 const APP_ENTRY = new URL('./index.html', self.registration.scope);
 const APP_ASSETS = [
