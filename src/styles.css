@@ -1188,3 +1188,19 @@ button:active:not(:disabled){transform:translateY(1px) scale(.985)}
 .live-prank-reveal-mark span{color:#766bce}
 @keyframes live-prank-pop{from{opacity:0;transform:scale(.3) rotate(-35deg)}to{opacity:1;transform:scale(1) rotate(0)}}
 @media(max-width:600px){.live-prank-screen{padding:90px 22px 28px!important}.live-prank-brand{left:22px;right:22px;top:20px}.live-prank-screen .admin-troll-detail{grid-template-columns:1fr;gap:5px}.live-prank-screen .admin-troll-detail strong{margin-bottom:8px}}
+
+/* Mavlo Studio refinement: compact, animated side panels and accessible color controls. */
+.panel-minimize-button{position:absolute;top:10px;z-index:4;width:26px;height:26px;border:1px solid var(--line);border-radius:8px;background:#fff;color:#6557e8;font-size:20px;line-height:1;display:grid;place-items:center;box-shadow:0 2px 8px #20232b0b;transition:background .18s,transform .22s,border-color .18s}
+.panel-minimize-button:hover{background:#f3f0ff;border-color:#d9d2ff}
+.left-minimize-button{right:9px}.right-minimize-button{left:9px}
+.left-panel,.right-panel{position:relative;transition:width .24s ease,min-width .24s ease,flex-basis .24s ease}
+.left-panel.panel-minimized{width:46px;min-width:46px;flex:0 0 46px;overflow:hidden;padding:0}
+.right-panel.panel-minimized{width:46px;min-width:46px;flex:0 0 46px;overflow:hidden;padding:0}
+.panel-minimized>*:not(.panel-minimize-button){opacity:0;pointer-events:none;visibility:hidden;transition:opacity .12s}
+.panel-minimized .panel-minimize-button{top:12px;left:9px;right:auto}
+.field-hint{display:block;color:var(--muted);font-size:10px;line-height:1.5;margin-top:-5px}
+.element-group,.panel-tabs button{animation:mavloPanelEnter .2s ease both}
+@keyframes mavloPanelEnter{from{opacity:.65;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.site-block{isolation:isolate}
+.site-block.is-selected{outline:1px solid #7667f4;outline-offset:2px}
+@media(max-width:900px){.left-panel.panel-minimized,.right-panel.panel-minimized{width:0;min-width:0;flex-basis:0}}
