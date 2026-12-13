@@ -320,7 +320,7 @@ app.post('/api/projects/:id/publish', requireAuth, async (req, res, next) => {
     });
     if (!result.count) return res.status(404).json({ error: 'Project not found.' });
     const project = await prisma.project.findUnique({ where: { id: req.params.id }, select: { id: true, name: true, slug: true, visibility: true, publishedAt: true } });
-    const origin = String(process.env.PUBLIC_SITE_ORIGIN || process.env.API_PUBLIC_URL || (req.protocol + '://' + req.get('host'))).replace(/\\/$/, '');
+    const origin = String(process.env.PUBLIC_SITE_ORIGIN || process.env.API_PUBLIC_URL || (req.protocol + '://' + req.get('host'))).replace(/\/$/, '');
     res.json({ project, url: origin + '/site/' + project.slug });
   } catch (error) { next(error); }
 });
