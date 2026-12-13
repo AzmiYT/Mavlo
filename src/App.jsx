@@ -97,7 +97,7 @@ const safeUrl = (url, fallback = '#') => /^(https?:|mailto:|tel:|#|\/)/i.test(St
 
 const BASE_KEYS=[{id:'a',time:0,opacity:0,y:24,scale:.96,rotate:0,curve:[.22,1,.36,1]},{id:'b',time:1000,opacity:1,y:0,scale:1,rotate:0,curve:[.22,1,.36,1]}];
 const motionClass=b=>'mavlo-motion-'+String(b.id).replace(/[^a-z0-9_-]/gi,'');
-const motionCss=list=>list.filter(b=>b.keyframes?.length>1).map(b=>{const d=Math.max(100,Number(b.animationDuration)||1000);const k=b.keyframes.map(f=>{const c=f.curve||[.22,1,.36,1];return (f.time/d*100)+'%{opacity:'+(f.opacity??1)+';transform:translateY('+(f.y??0)+'px) scale('+(f.scale??1)+') rotate('+(f.rotate??0)+'deg);animation-timing-function:cubic-bezier('+c.join(',')+')}'}).join('');return '@keyframes '+motionClass(b)+'{'+k+'} .'+motionClass(b)+'{animation:'+motionClass(b)+' '+d+'ms ease-out 1 both}'}).join('\\n');
+const motionCss=list=>list.filter(b=>b.keyframes?.length>1).map(b=>{const d=Math.max(100,Number(b.animationDuration)||1000);const k=b.keyframes.map(f=>{const c=f.curve||[.22,1,.36,1];return (f.time/d*100)+'%{opacity:'+(f.opacity??1)+';transform:translateY('+(f.y??0)+'px) scale('+(f.scale??1)+') rotate('+(f.rotate??0)+'deg);animation-timing-function:cubic-bezier('+c.join(',')+')}'}).join('');return '@keyframes '+motionClass(b)+'{'+k+'} .'+motionClass(b)+'{animation:'+motionClass(b)+' '+d+'ms ease-out 1 both}'}).join('');
 function AnimationEditor({block,onEdit,onClose,defaultDuration=1000}){
  const duration=block.animationDuration||defaultDuration;const keys=block.keyframes?.length?block.keyframes:BASE_KEYS.map(k=>({...k,time:k.time===1000?duration:k.time}));
  const [time,setTime]=useState(0),[playing,setPlaying]=useState(false),[selectedId,setSelectedId]=useState(keys[0].id);
