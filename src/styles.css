@@ -1018,3 +1018,66 @@ html[data-theme="dark"] .publish-slug-label input{background:var(--panel-soft);b
 @media(prefers-reduced-motion:reduce){
   .element-card,.website-page,.site-block{transition:none!important}
 }
+
+
+/* MAVLO ANIMATION UPDATE — motion language and timeline editor */
+:root{--motion-ease:cubic-bezier(.22,1,.36,1)}
+button,.icon-button,.element-card,.layer-row,.page-row,.settings-action-grid button,.field-label input,.field-label textarea,.field-label select{
+ transition:background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .22s var(--motion-ease),transform .22s var(--motion-ease),opacity .18s ease;
+}
+button:active:not(:disabled){transform:translateY(1px) scale(.985)}
+.element-card:hover,.settings-action-grid button:hover{transform:translateY(-2px)}
+.left-panel,.right-panel,.settings-dialog,.help-dialog,.premium-dialog,.animation-dialog{animation:mavlo-panel-enter .28s var(--motion-ease) both}
+@keyframes mavlo-panel-enter{from{opacity:0;transform:translateY(8px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+.site-block.motion-bounce{animation:mavlo-bounce-in .7s var(--motion-ease) both}
+.site-block.motion-flip{animation:mavlo-flip-in .7s var(--motion-ease) both;transform-origin:center}
+.site-block.motion-blur{animation:mavlo-blur-in .7s var(--motion-ease) both}
+@keyframes mavlo-bounce-in{0%{opacity:0;transform:translateY(28px) scale(.92)}60%{opacity:1;transform:translateY(-7px) scale(1.02)}100%{transform:translateY(0) scale(1)}}
+@keyframes mavlo-flip-in{from{opacity:0;transform:perspective(700px) rotateX(-35deg)}to{opacity:1;transform:perspective(700px) rotateX(0)}}
+@keyframes mavlo-blur-in{from{opacity:0;filter:blur(12px);transform:translateY(12px)}to{opacity:1;filter:blur(0);transform:translateY(0)}}
+.animation-toolbar-button,.open-animation-editor{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:8px;padding:7px 10px;font-size:11px;font-weight:650}
+.open-animation-editor{width:100%;min-height:36px;margin-top:3px;color:var(--accent)}
+.animation-backdrop{z-index:10000}
+.animation-dialog{width:min(940px,calc(100vw - 36px));max-height:min(88vh,820px);overflow:hidden;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:17px;box-shadow:0 28px 100px #0003}
+.animation-dialog-head{display:flex;align-items:flex-start;justify-content:space-between;padding:22px 24px 17px;border-bottom:1px solid var(--line)}
+.animation-dialog-head h2{font-size:21px;margin:6px 0}.animation-dialog-head p{font-size:12px;color:var(--muted);margin:0}
+.animation-dialog-body{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(270px,.8fr);min-height:0;overflow:auto}
+.animation-timeline-panel{padding:22px;border-right:1px solid var(--line);min-width:0}
+.animation-track-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:25px}
+.animation-track-head>div{display:grid;gap:4px}.animation-track-head strong{font-size:12px}.animation-track-head small{font-size:10px;color:var(--muted)}
+.animation-track-head label{display:flex;align-items:center;gap:7px;font-size:10px;color:var(--muted)}
+.animation-track-head input{width:76px;border:1px solid var(--line);background:var(--panel-soft);color:var(--text);border-radius:7px;padding:6px;font-size:11px}
+.timeline-track{display:grid;grid-template-columns:88px minmax(0,1fr);align-items:center;min-height:48px;border:1px solid var(--line);border-radius:9px;background:var(--panel-soft);overflow:hidden}
+.timeline-track-label{padding-left:12px;font-size:10px;font-weight:650;color:var(--muted)}
+.timeline-track-line{height:48px;position:relative;background:repeating-linear-gradient(90deg,transparent 0,transparent calc(20% - 1px),var(--line) calc(20% - 1px),var(--line) 20%)}
+.timeline-keyframe{position:absolute;top:17px;width:12px;height:12px;padding:0;border:0;border-radius:2px;background:var(--accent);transform:translateX(-50%) rotate(45deg);z-index:2}
+.timeline-keyframe.active{outline:3px solid var(--accent-soft);box-shadow:0 0 0 1px var(--accent)}
+.timeline-playhead{position:absolute;top:0;bottom:0;width:1px;background:#e25c68;pointer-events:none;z-index:3}
+.timeline-playhead:before{content:"";position:absolute;top:0;left:-4px;border-left:4px solid transparent;border-right:4px solid transparent;border-top:6px solid #e25c68}
+.timeline-scrubber{width:100%;margin:15px 0 5px;accent-color:var(--accent)}
+.timeline-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.timeline-controls button{height:30px;min-width:31px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--text);display:inline-flex;align-items:center;justify-content:center;gap:5px;font-size:10px}
+.timeline-controls .timeline-play{padding:0 12px;background:var(--accent);border-color:var(--accent);color:white}
+.timeline-controls span{margin-left:auto;font-size:9px;color:var(--muted);font-variant-numeric:tabular-nums}
+.timeline-controls .add-keyframe-button{padding:0 9px;color:var(--accent)}
+.animation-inspector{padding:20px 22px;min-width:0}
+.animation-inspector>strong{display:block;font-size:12px;margin-bottom:18px}
+.animation-value-field{display:grid;grid-template-columns:1fr;gap:7px;margin-bottom:14px;font-size:10px;color:var(--text)}
+.animation-value-field input{width:100%;accent-color:var(--accent)}
+.graph-editor{margin-top:22px;padding:13px;border:1px solid var(--line);border-radius:11px;background:var(--panel-soft);display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.graph-editor>strong{grid-column:1/-1;font-size:11px}
+.graph-editor svg{grid-column:1/-1;width:100%;height:112px;overflow:visible}
+.graph-grid{fill:none;stroke:var(--line-strong);stroke-width:.7;stroke-dasharray:2 3}.graph-curve{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linecap:round}
+.curve-control{display:grid;grid-template-columns:22px 1fr;gap:5px;align-items:center;font-size:9px;color:var(--muted)}
+.curve-control input{min-width:0;width:100%;accent-color:var(--accent)}
+.delete-keyframe-button{display:inline-flex;align-items:center;gap:5px;margin-top:16px;border:0;background:transparent;color:#d65b65;font-size:10px}
+.delete-keyframe-button:disabled{opacity:.4;cursor:not-allowed}
+.animation-dialog-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 22px;border-top:1px solid var(--line);background:var(--panel-soft)}
+.animation-dialog-foot>span{color:var(--muted);font-size:10px}.animation-dialog-foot .publish-button{padding:8px 18px}
+.motion-setting-row{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:12px 0;border-bottom:1px solid var(--line);font-size:11px}
+.motion-setting-row span{display:grid;gap:4px}.motion-setting-row small{color:var(--muted);font-size:10px}
+.motion-setting-row input[type=number]{width:90px;padding:7px;border:1px solid var(--line);border-radius:7px;background:var(--panel-soft);color:var(--text)}
+.motion-setting-row input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+@media(max-width:720px){.animation-dialog{max-height:92vh;overflow:auto}.animation-dialog-body{grid-template-columns:1fr}.animation-timeline-panel{border-right:0;border-bottom:1px solid var(--line);padding:16px}.animation-inspector{padding:16px}.animation-dialog-foot{align-items:flex-start;flex-direction:column}.animation-toolbar-button span{display:none}}
+@media(min-width:761px){.canvas-tools .mobile-panel-toggle{display:none!important}}
+@media(prefers-reduced-motion:reduce){button,.icon-button,.element-card,.layer-row,.page-row,.settings-action-grid button,.field-label input,.field-label textarea,.field-label select,.left-panel,.right-panel,.settings-dialog,.help-dialog,.premium-dialog,.animation-dialog{animation:none!important;transition:none!important}}
