@@ -97,9 +97,9 @@ const safeUrl = (url, fallback = '#') => /^(https?:|mailto:|tel:|#|\/)/i.test(St
 
 const BASE_KEYS=[{id:'a',time:0,opacity:0,y:24,scale:.96,rotate:0,curve:[.22,1,.36,1]},{id:'b',time:1000,opacity:1,y:0,scale:1,rotate:0,curve:[.22,1,.36,1]}];
 const motionClass=b=>'mavlo-motion-'+String(b.id).replace(/[^a-z0-9_-]/gi,'');
-const motionCss=list=>list.filter(b=>b.keyframes?.length>1).map(b=>{const d=Math.max(100,Number(b.animationDuration)||1000);const k=b.keyframes.map(f=>(f.time/d*100)+'%{opacity:'+(f.opacity??1)+';transform:translateY('+(f.y??0)+'px) scale('+(f.scale??1)+') rotate('+(f.rotate??0)+'deg)}').join('');return '@keyframes '+motionClass(b)+'{'+k+'} .'+motionClass(b)+'{animation:'+motionClass(b)+' '+d+'ms ease-out 1 both}'}).join('\\n');
-function AnimationEditor({block,onEdit,onClose}){
- const keys=block.keyframes?.length?block.keyframes:BASE_KEYS;const duration=block.animationDuration||1000;
+const motionCss=list=>list.filter(b=>b.keyframes?.length>1).map(b=>{const d=Math.max(100,Number(b.animationDuration)||1000);const k=b.keyframes.map(f=>{const c=f.curve||[.22,1,.36,1];return (f.time/d*100)+'%{opacity:'+(f.opacity??1)+';transform:translateY('+(f.y??0)+'px) scale('+(f.scale??1)+') rotate('+(f.rotate??0)+'deg);animation-timing-function:cubic-bezier('+c.join(',')+')}'}).join('');return '@keyframes '+motionClass(b)+'{'+k+'} .'+motionClass(b)+'{animation:'+motionClass(b)+' '+d+'ms ease-out 1 both}'}).join('\\n');
+function AnimationEditor({block,onEdit,onClose,defaultDuration=1000}){
+ const duration=block.animationDuration||defaultDuration;const keys=block.keyframes?.length?block.keyframes:BASE_KEYS.map(k=>({...k,time:k.time===1000?duration:k.time}));
  const [time,setTime]=useState(0),[playing,setPlaying]=useState(false),[selectedId,setSelectedId]=useState(keys[0].id);
  const frame=keys.find(k=>k.id===selectedId)||keys[0],curve=frame.curve||[.22,1,.36,1];
  useEffect(()=>{if(!playing)return;const t=setInterval(()=>setTime(v=>{if(v>=duration){setPlaying(false);return duration}return v+20}),20);return()=>clearInterval(t)},[playing,duration]);
@@ -593,7 +593,8 @@ export default function App() {
       if (b.type === 'link') return '<section><a href="'+esc(safeUrl(b.href))+'">'+esc(b.title)+'</a></section>';
       return '<section class="art">'+esc(b.title || 'Image')+'</section>';
     };
-    const exportedMotion = motionCss(blocks);\n    const parts = blocks.filter(b => !b.parentId).map(b => '<div class="'+(b.keyframes?.length > 1 ? motionClass(b) : '')+'" style="'+styleOf(b)+'">'+renderBlock(b)+'</div>').join('');
+    const exportedMotion = motionCss(blocks);
+    const parts = blocks.filter(b => !b.parentId).map(b => '<div class="'+(b.keyframes?.length > 1 ? motionClass(b) : '')+'" style="'+styleOf(b)+'">'+renderBlock(b)+'</div>').join('');
     const watermark = authUser?.hasNoWatermark ? '' : '<a class="mavlo-watermark" href="https://azmiyt.github.io/Mavlo/" target="_blank" rel="noopener">Made with Mavlo</a>';
     const html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(projectName)+'</title><style>*{box-sizing:border-box}body{margin:0;font:16px Arial,sans-serif;color:#20232b}header,footer{padding:24px 7%;display:flex;justify-content:space-between;gap:20px;border-bottom:1px solid #eee}section{padding:64px 8%;max-width:1200px;margin:auto}.hero{background:#f4f1ff;min-height:480px;padding-top:90px}.hero h1{font-size:clamp(40px,7vw,76px);max-width:760px}.hero p{font-size:19px;color:#747987}.button{display:inline-block;background:#6557e8;color:white;padding:14px 22px;border-radius:9px;text-decoration:none}.columns{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center}.art{background:#f2efff;border-radius:18px;padding:60px;text-align:center}footer{display:block;background:#fafafa}.mavlo-watermark{position:fixed;right:16px;bottom:14px;z-index:99999;padding:8px 12px;border:1px solid #e5e2f8;border-radius:9px;background:#fff;color:#6557e8;font:600 12px Arial,sans-serif;text-decoration:none;box-shadow:0 3px 14px #0002}@media(max-width:650px){.columns{grid-template-columns:1fr}header{display:block}section{padding:42px 7%}}'+exportedMotion+'</style></head><body>'+parts+watermark+'</body></html>';
     if (download) { const url = URL.createObjectURL(new Blob([html], {type:'text/html'})); const a = document.createElement('a'); a.href=url; a.download=(projectName || 'mavlo-site').replace(/[^a-z0-9-_]+/gi,'-').toLowerCase()+'.html'; a.click(); URL.revokeObjectURL(url); }
