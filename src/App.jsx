@@ -867,10 +867,16 @@ export default function App() {
         {adminTab==='Trolls' && <div className="admin-troll-panel">
           <div className="admin-users-head"><div><h3>Prank control room</h3><p>Harmless visual jokes for testing and laughs. These previews only appear in your admin session and never change anyone's account.</p></div></div>
           <div className="admin-troll-grid">
-            <article><span>🚫</span><strong>Fake ban notice</strong><p>Show an over-the-top pretend ban screen. No account is suspended.</p><button className="admin-action-button" onClick={()=>setAdminTrollPreview('ban')}>Preview prank</button></article>
-            <article><span>💥</span><strong>Fake server error</strong><p>Display a dramatic pretend 500 error page.</p><button className="admin-action-button" onClick={()=>setAdminTrollPreview('error')}>Preview prank</button></article>
-            <article><span>🛠️</span><strong>Fake maintenance</strong><p>Show a pretend maintenance notice.</p><button className="admin-action-button" onClick={()=>setAdminTrollPreview('maintenance')}>Preview prank</button></article>
-            <article><span>👑</span><strong>Fake owner mode</strong><p>Show a silly "too much power" announcement.</p><button className="admin-action-button" onClick={()=>setAdminTrollPreview('owner')}>Preview prank</button></article>
+            <article><span>🚫</span><strong>Fake ban notice</strong><p>A dramatic pretend ban screen. No account is suspended.</p><button className="admin-action-button" onClick={()=>setAdminTrollPreview('ban')}>Preview prank</button></article>
+            <article><span>💥</span><strong>Fake server error</strong><p>A ridiculous pretend 500 error page.</p><button className="admin-action-button" onClick={()=>setAdminTrollPreview('error')}>Preview prank</button></article>
+            <article><span>🛠️</span><strong>Fake maintenance</strong><p>A pretend maintenance notice.</p><button className="admin-action-button" onClick={()=>setAdminTrollPreview('maintenance')}>Preview prank</button></article>
+            <article><span>👑</span><strong>Fake owner mode</strong><p>A silly "too much power" announcement.</p><button className="admin-action-button" onClick={()=>setAdminTrollPreview('owner')}>Preview prank</button></article>
+            <article><span>🤖</span><strong>Fake CAPTCHA</strong><p>A very unnecessary human verification challenge.</p><button className="admin-action-button" onClick={()=>setAdminTrollPreview('captcha')}>Preview prank</button></article>
+            <article><span>🔄</span><strong>Fake system update</strong><p>A dramatic update screen with a totally fake progress bar.</p><button className="admin-action-button" onClick={()=>setAdminTrollPreview('update')}>Preview prank</button></article>
+            <article><span>💾</span><strong>Fake storage full</strong><p>Warn that Mavlo has run out of pixels to store.</p><button className="admin-action-button" onClick={()=>setAdminTrollPreview('storage')}>Preview prank</button></article>
+            <article><span>🏆</span><strong>Fake achievement</strong><p>Celebrate an extremely ordinary admin action.</p><button className="admin-action-button" onClick={()=>setAdminTrollPreview('achievement')}>Preview prank</button></article>
+            <article><span>🔍</span><strong>Fake security scan</strong><p>Reveal the very serious threat: too many open tabs.</p><button className="admin-action-button" onClick={()=>setAdminTrollPreview('scan')}>Preview prank</button></article>
+            <article><span>⌨️</span><strong>Keyboard detected</strong><p>Accuse the keyboard of suspicious typing activity.</p><button className="admin-action-button" onClick={()=>setAdminTrollPreview('keyboard')}>Preview prank</button></article>
           </div>
           <p className="admin-troll-note">All pranks are local previews. They do not send notifications, alter user data, or affect published websites.</p>
         </div>}
@@ -880,6 +886,12 @@ export default function App() {
           {adminTrollPreview==='error' && <><span>MAVLO SYSTEM DIAGNOSTICS</span><h1>500 — OOPS.</h1><p>The hamsters powering this server requested a lunch break.</p><strong>Error code: TOTALLY-NOT-REAL</strong></>}
           {adminTrollPreview==='maintenance' && <><span>MAVLO STATUS</span><h1>MAINTENANCE MODE</h1><p>We're polishing pixels. Please stand by.</p><strong>Estimated time: approximately never</strong></>}
           {adminTrollPreview==='owner' && <><span>MAVLO OWNER SYSTEM</span><h1>POWER LEVEL: OVER 9000</h1><p>You can now move buttons 2 pixels to the left.</p><strong>Permission unlocked: Absolute silliness</strong></>}
+          {adminTrollPreview==='captcha' && <><span>HUMAN VERIFICATION</span><h1>ARE YOU A WEBSITE?</h1><p>Please select every image containing a website builder. Trick question: you're using one.</p><div className="admin-troll-captcha">☑ Website builder<br/>☑ Suspiciously large number of divs<br/>☑ CSS that somehow works</div><strong>Verification result: 100% human-ish</strong></>}
+          {adminTrollPreview==='update' && <><span>MAVLO UPDATE SERVICE</span><h1>INSTALLING UPDATE 0%</h1><div className="admin-troll-progress"><i/></div><p>Adding 14 million unnecessary pixels...</p><strong>Estimated time: 3 business centuries</strong></>}
+          {adminTrollPreview==='storage' && <><span>DISK SPACE WARNING</span><h1>STORAGE FULL!</h1><p>Mavlo has used all available pixels.</p><strong>Recommended action: delete 3 imaginary files</strong></>}
+          {adminTrollPreview==='achievement' && <><span>ACHIEVEMENT UNLOCKED</span><h1>CLICKED A BUTTON</h1><p>You pressed a button. Incredible. Truly historic.</p><strong>Reward: 0 points · 100% bragging rights</strong></>}
+          {adminTrollPreview==='scan' && <><span>MAVLO SECURITY SCANNER</span><h1>THREATS DETECTED: 47</h1><p>Threat #1: too many browser tabs. Threat #2: questionable CSS decisions.</p><strong>System status: dramatically concerned</strong></>}
+          {adminTrollPreview==='keyboard' && <><span>INPUT DEVICE ALERT</span><h1>KEYBOARD COMPROMISED</h1><p>Your keyboard has been typing without a permit.</p><strong>Suspect: the spacebar. Motive: unknown.</strong></>}
           <button className="publish-button" onClick={()=>setAdminTrollPreview('')}>Okay, got me</button>
         </div></div>}
         <div className="admin-foot"><span>Signed in as {authUser?.username} · {authUser?.role}</span><span>Owner-only controls are protected by the API.</span></div>
